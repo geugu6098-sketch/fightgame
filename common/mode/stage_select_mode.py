@@ -13,9 +13,11 @@ import menu_ui
 
 _stage_select_image = None
 _stage_button_image = None
+_stage_selection_frame_image = None
 _exit_button_image = None
 _exit_button_font = None
 _first_stage_button_hovered = False
+_selected_stage_index = None
 
 _stage_button_positions = (
     (230, 470),
@@ -27,29 +29,47 @@ _stage_button_positions = (
 )
 _stage_button_width = 300
 _stage_button_height = 169
+_stage_selection_frame_width = 320
+_stage_selection_frame_height = 180
+_decision_button_width = 240
+_decision_button_height = 72
+_decision_button_margin = 12
+_decision_button_center = (
+    game_config.SCREEN_WIDTH
+    - _decision_button_margin
+    - _decision_button_width // 2,
+    _decision_button_margin + _decision_button_height // 2,
+)
 
 
 def init():
     global _stage_select_image, _stage_button_image
+    global _stage_selection_frame_image
     global _exit_button_image, _exit_button_font
-    global _first_stage_button_hovered
+    global _first_stage_button_hovered, _selected_stage_index
     _first_stage_button_hovered = False
+    _selected_stage_index = None
     image_path = game_config.RESOURCE_DIR / "screen" / "main_select.png"
     _stage_select_image = load_image(str(image_path))
     button_path = game_config.RESOURCE_DIR / "screen" / "stage_select_button.png"
     _stage_button_image = load_image(str(button_path))
+    frame_path = game_config.RESOURCE_DIR / "screen" / "stage_select.png"
+    _stage_selection_frame_image = load_image(str(frame_path))
     _exit_button_image, _exit_button_font = menu_ui.load_exit_button_assets()
 
 
 def finish():
     global _stage_select_image, _stage_button_image
+    global _stage_selection_frame_image
     global _exit_button_image, _exit_button_font
-    global _first_stage_button_hovered
+    global _first_stage_button_hovered, _selected_stage_index
     _stage_select_image = None
     _stage_button_image = None
+    _stage_selection_frame_image = None
     _exit_button_image = None
     _exit_button_font = None
     _first_stage_button_hovered = False
+    _selected_stage_index = None
 
 
 def _is_first_stage_button_clicked(event):
@@ -66,8 +86,24 @@ def _is_first_stage_button_clicked(event):
     )
 
 
+def _is_decision_button_clicked(event):
+    if event.type != SDL_MOUSEBUTTONDOWN or event.button != SDL_BUTTON_LEFT:
+        return False
+
+    center_x, center_y = _decision_button_center
+    mouse_y = game_config.SCREEN_HEIGHT - event.y
+    return (
+        center_x - _decision_button_width // 2
+        <= event.x
+        <= center_x + _decision_button_width // 2
+        and center_y - _decision_button_height // 2
+        <= mouse_y
+        <= center_y + _decision_button_height // 2
+    )
+
+
 def handle_events():
-    global _first_stage_button_hovered
+    global _first_stage_button_hovered, _selected_stage_index
     for event in get_events():
         if event.type == SDL_QUIT:
             return "quit"
@@ -83,6 +119,8 @@ def handle_events():
         if menu_ui.exit_button_clicked(event):
             return "character_select"
         if _is_first_stage_button_clicked(event):
+            _selected_stage_index = 0
+        if _is_decision_button_clicked(event) and _selected_stage_index == 0:
             return "train_stage"
     return None
 
@@ -91,6 +129,7 @@ def draw():
     if (
         _stage_select_image is None
         or _stage_button_image is None
+        or _stage_selection_frame_image is None
         or _exit_button_image is None
         or _exit_button_font is None
     ):
@@ -101,7 +140,14 @@ def draw():
         game_config.SCREEN_WIDTH,
         game_config.SCREEN_HEIGHT,
     )
-    for x, y in _stage_button_positions:
+    for index, (x, y) in enumerate(_stage_button_positions):
+        if index == _selected_stage_index:
+            _stage_selection_frame_image.draw(
+                x,
+                y,
+                _stage_selection_frame_width,
+                _stage_selection_frame_height,
+            )
         _stage_button_image.draw(
             x,
             y,
@@ -116,3 +162,16 @@ def draw():
             112,
         )
     menu_ui.draw_exit_button(_exit_button_image, _exit_button_font)
+    decision_x, decision_y = _decision_button_center
+    _exit_button_image.draw(
+        decision_x,
+        decision_y,
+        _decision_button_width,
+        _decision_button_height,
+    )
+    _exit_button_font.draw(
+        decision_x - 20,
+        decision_y,
+        "결정",
+        (255, 255, 255),
+    )
