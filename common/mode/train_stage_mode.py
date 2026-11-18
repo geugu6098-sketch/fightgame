@@ -1,3 +1,5 @@
+import json
+
 from pico2d import (
     SDLK_a,
     SDLK_d,
@@ -22,54 +24,22 @@ import menu_ui
 
 
 _stage_image = None
-_superman_idle_image = None
-_superman_front_image = None
-_superman_back_image = None
-_superman_crouch_image = None
-_superman_jump_image = None
+_superman_animation_image = None
+_superman_animations = None
+_animation_cell_width = 0
+_animation_cell_height = 0
 _health_bar_image = None
 _name_button_image = None
 _name_button_font = None
 
-_FRAME_COLUMNS = 6
-_FRAME_ROWS = 2
 _FRAMES_PER_SECOND = 8
-_IDLE_FRAME_X_BOUNDS = (
-    (0, 182, 347, 510, 680, 831, 1024),
-    (0, 184, 360, 516, 678, 846, 1024),
-)
-_FRONT_FRAME_X_BOUNDS = (
-    (0, 174, 342, 508, 676, 835, 1024),
-    (0, 178, 339, 506, 668, 828, 1024),
-)
-_BACK_FRAME_X_BOUNDS = (
-    (0, 252, 475, 698, 916, 1129, 1376),
-    (0, 243, 464, 682, 919, 1125, 1376),
-)
-_CROUCH_FRAME_X_BOUNDS = (
-    (0, 182, 347, 511, 671, 834, 1024),
-    (0, 186, 347, 504, 667, 829, 1024),
-)
-_JUMP_FRAME_X_BOUNDS = (
-    (0, 183, 356, 526, 682, 845, 1024),
-    (0, 184, 348, 517, 680, 846, 1024),
-)
-_CROUCH_FRAME_SEQUENCE = (0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11)
-# The eighth crouch cell contains part of its neighboring sprite.
 _SUPERMAN_START_X = 180
 _SUPERMAN_P2_START_X = game_config.SCREEN_WIDTH - _SUPERMAN_START_X
 _SUPERMAN_Y = 305
 _SUPERMAN_HEIGHT = 400
 _SUPERMAN_MOVE_SPEED = 240
 _JUMP_LANDING_FRAME_COUNT = 2
-_JUMP_FLIGHT_FRAME_COUNT = (
-    _FRAME_COLUMNS * _FRAME_ROWS - _JUMP_LANDING_FRAME_COUNT
-)
-_JUMP_FLIGHT_DURATION = _JUMP_FLIGHT_FRAME_COUNT / _FRAMES_PER_SECOND
-_JUMP_DURATION = _FRAME_COLUMNS * _FRAME_ROWS / _FRAMES_PER_SECOND
 _JUMP_HEIGHT = 180
-_JUMP_INITIAL_VELOCITY = 4 * _JUMP_HEIGHT / _JUMP_FLIGHT_DURATION
-_GRAVITY = 8 * _JUMP_HEIGHT / (_JUMP_FLIGHT_DURATION ** 2)
 _SUPERMAN_X_MIN = 150
 _SUPERMAN_X_MAX = game_config.SCREEN_WIDTH - _SUPERMAN_X_MIN
 _HEALTH_BAR_WIDTH = 560
@@ -95,9 +65,9 @@ _last_update_time = 0.0
 
 
 def init():
-    global _stage_image, _superman_idle_image
-    global _superman_front_image, _superman_back_image
-    global _superman_crouch_image, _superman_jump_image
+    global _stage_image, _superman_animation_image
+    global _superman_animations
+    global _animation_cell_width, _animation_cell_height
     global _health_bar_image
     global _name_button_image, _name_button_font
     global _superman_x, _superman_p2_x, _last_update_time
@@ -113,17 +83,22 @@ def init():
     )
     if "superman" in selected_characters:
         character_dir = game_config.RESOURCE_DIR / "character" / "superman"
-        _superman_idle_image = load_image(str(character_dir / "superman_idle.png"))
-        _superman_front_image = load_image(str(character_dir / "superman_front.png"))
-        _superman_back_image = load_image(str(character_dir / "superman_back.png"))
-        _superman_crouch_image = load_image(str(character_dir / "superman_crouch.png"))
-        _superman_jump_image = load_image(str(character_dir / "superman_jump.png"))
+        _superman_animation_image = load_image(
+            str(character_dir / "superman_animations.png")
+        )
+        (
+            _superman_animations,
+            _animation_cell_width,
+            _animation_cell_height,
+        ) = _load_superman_animations(
+            character_dir / "superman_animations.json",
+            _superman_animation_image,
+        )
     else:
-        _superman_idle_image = None
-        _superman_front_image = None
-        _superman_back_image = None
-        _superman_crouch_image = None
-        _superman_jump_image = None
+        _superman_animation_image = None
+        _superman_animations = None
+        _animation_cell_width = 0
+        _animation_cell_height = 0
     _pressed_keys.clear()
     _superman_x = _SUPERMAN_START_X
     _superman_p2_x = _SUPERMAN_P2_START_X
@@ -136,17 +111,15 @@ def init():
 
 
 def finish():
-    global _stage_image, _superman_idle_image
-    global _superman_front_image, _superman_back_image
-    global _superman_crouch_image, _superman_jump_image
+    global _stage_image, _superman_animation_image, _superman_animations
+    global _animation_cell_width, _animation_cell_height
     global _health_bar_image
     global _name_button_image, _name_button_font
     _stage_image = None
-    _superman_idle_image = None
-    _superman_front_image = None
-    _superman_back_image = None
-    _superman_crouch_image = None
-    _superman_jump_image = None
+    _superman_animation_image = None
+    _superman_animations = None
+    _animation_cell_width = 0
+    _animation_cell_height = 0
     _health_bar_image = None
     _name_button_image = None
     _name_button_font = None
@@ -184,13 +157,15 @@ def handle_events():
                 elif event.key == SDLK_w and game_state.player1_character == "superman":
                     if (
                         _player1_jump_started_at is None
-                        or key_time - _player1_jump_started_at >= _JUMP_DURATION
+                        or key_time - _player1_jump_started_at
+                        >= _jump_duration()
                     ):
                         _player1_jump_started_at = key_time
                 elif event.key == SDLK_UP and game_state.player2_character == "superman":
                     if (
                         _player2_jump_started_at is None
-                        or key_time - _player2_jump_started_at >= _JUMP_DURATION
+                        or key_time - _player2_jump_started_at
+                        >= _jump_duration()
                     ):
                         _player2_jump_started_at = key_time
         elif event.type == SDL_KEYUP and event.key in (
@@ -246,88 +221,148 @@ def handle_events():
 
 
 def _is_jump_active(started_at, current_time):
+    if started_at is None:
+        return False
+    return 0 <= current_time - started_at < _jump_duration()
+
+
+def _jump_duration():
     return (
-        started_at is not None
-        and 0 <= current_time - started_at < _JUMP_DURATION
+        _superman_animations["jump"]["frame_count"] / _FRAMES_PER_SECOND
     )
 
 
-def _animation_frame(
-    started_at,
-    current_time,
-    hold_last_frame=False,
-    frame_sequence=None,
-):
-    frame_count = (
-        len(frame_sequence)
-        if frame_sequence is not None
-        else _FRAME_COLUMNS * _FRAME_ROWS
+def _jump_flight_duration():
+    flight_frame_count = (
+        _superman_animations["jump"]["frame_count"]
+        - _JUMP_LANDING_FRAME_COUNT
     )
+    return flight_frame_count / _FRAMES_PER_SECOND
+
+
+def _animation_frame(started_at, current_time, frame_count, hold_last_frame=False):
     frame = int(max(0.0, current_time - started_at) * _FRAMES_PER_SECOND)
     if hold_last_frame:
         frame = min(frame, frame_count - 1)
     else:
         frame %= frame_count
-    if frame_sequence is not None:
-        return frame_sequence[frame]
     return frame
 
 
 def _jump_animation_frame(started_at, current_time):
+    frame_count = _superman_animations["jump"]["frame_count"]
+    flight_frame_count = frame_count - _JUMP_LANDING_FRAME_COUNT
+    flight_duration = _jump_flight_duration()
     elapsed_time = max(0.0, current_time - started_at)
-    if elapsed_time < _JUMP_FLIGHT_DURATION:
+    if elapsed_time < flight_duration:
         return min(
             int(elapsed_time * _FRAMES_PER_SECOND),
-            _JUMP_FLIGHT_FRAME_COUNT - 1,
+            flight_frame_count - 1,
         )
-    landing_frame = _JUMP_FLIGHT_FRAME_COUNT + int(
-        (elapsed_time - _JUMP_FLIGHT_DURATION) * _FRAMES_PER_SECOND
+    landing_frame = flight_frame_count + int(
+        (elapsed_time - flight_duration) * _FRAMES_PER_SECOND
     )
-    return min(
-        landing_frame,
-        _FRAME_COLUMNS * _FRAME_ROWS - 1,
-    )
+    return min(landing_frame, frame_count - 1)
 
 
 def _jump_offset(started_at, current_time):
     if started_at is None:
         return 0.0
+    flight_duration = _jump_flight_duration()
+    initial_velocity = 4 * _JUMP_HEIGHT / flight_duration
+    gravity = 8 * _JUMP_HEIGHT / (flight_duration ** 2)
     elapsed_time = min(
-        _JUMP_FLIGHT_DURATION,
+        flight_duration,
         max(0.0, current_time - started_at),
     )
     return max(
         0.0,
-        _JUMP_INITIAL_VELOCITY * elapsed_time
-        - 0.5 * _GRAVITY * elapsed_time ** 2,
+        initial_velocity * elapsed_time
+        - 0.5 * gravity * elapsed_time ** 2,
     )
 
 
-def _draw_sprite_frame(
+def _load_superman_animations(metadata_path, image):
+    with open(metadata_path, encoding="utf-8") as metadata_file:
+        metadata = json.load(metadata_file)
+
+    spritesheet = metadata["spritesheet"]
+    cell_width = spritesheet["cell_size"]["width"]
+    cell_height = spritesheet["cell_size"]["height"]
+    columns = spritesheet["columns"]
+    sheet_size = spritesheet["sheet_size"]
+    if image.w != sheet_size["width"] or image.h != sheet_size["height"]:
+        raise RuntimeError("Superman animation sheet does not match its metadata.")
+
+    east_rows = {
+        row["animation"]: row
+        for row in spritesheet["rows"]
+        if row["type"] == "animation" and row["direction"] == "east"
+    }
+    idle_names = [
+        name for name in east_rows if name.startswith("Breathing Idle")
+    ]
+    backward_names = [
+        name for name in east_rows if "backwards" in name.lower()
+    ]
+    if len(idle_names) != 1 or len(backward_names) != 1:
+        raise RuntimeError("Superman animation metadata is missing unique East animations.")
+
+    animation_names = {
+        "idle": idle_names[0],
+        "forward": "Walking",
+        "backward": backward_names[0],
+        "jump": "Two-Footed Jump",
+        "crouch": "Crouching",
+    }
+    missing_animations = [
+        name for name in animation_names.values() if name not in east_rows
+    ]
+    if missing_animations:
+        raise RuntimeError(
+            "Superman animation metadata is missing: "
+            + ", ".join(missing_animations)
+        )
+
+    animations = {
+        action: {
+            "row": east_rows[name]["row"],
+            "frame_count": east_rows[name]["frame_count"],
+        }
+        for action, name in animation_names.items()
+    }
+    if any(animation["frame_count"] > columns for animation in animations.values()):
+        raise RuntimeError("Superman animation exceeds the spritesheet columns.")
+    if any(animation["frame_count"] < 1 for animation in animations.values()):
+        raise RuntimeError("Superman animation metadata has an empty animation.")
+    if animations["jump"]["frame_count"] <= _JUMP_LANDING_FRAME_COUNT:
+        raise RuntimeError("Superman jump animation has no flight frames.")
+    return animations, cell_width, cell_height
+
+
+def _draw_animation_frame(
     image,
-    frame_bounds,
+    animation,
     center_x,
     flip_horizontal=False,
     frame_index=None,
     center_y=_SUPERMAN_Y,
 ):
     if frame_index is None:
-        frame_index = int(get_time() * _FRAMES_PER_SECOND) % (
-            _FRAME_COLUMNS * _FRAME_ROWS
+        frame_index = (
+            int(get_time() * _FRAMES_PER_SECOND) % animation["frame_count"]
         )
-    column = frame_index % _FRAME_COLUMNS
-    row = frame_index // _FRAME_COLUMNS
-    frame_left, frame_right = frame_bounds[row][column : column + 2]
-    frame_width = frame_right - frame_left
-    frame_height = image.h // _FRAME_ROWS
-    frame_bottom = image.h - (row + 1) * frame_height
-    draw_width = frame_width * _SUPERMAN_HEIGHT // frame_height
+    frame_left = frame_index * _animation_cell_width
+    frame_bottom = image.h - (animation["row"] + 1) * _animation_cell_height
+    draw_width = (
+        _animation_cell_width * _SUPERMAN_HEIGHT // _animation_cell_height
+    )
     if flip_horizontal:
         image.clip_composite_draw(
             frame_left,
             frame_bottom,
-            frame_width,
-            frame_height,
+            _animation_cell_width,
+            _animation_cell_height,
             0,
             "h",
             center_x,
@@ -339,8 +374,8 @@ def _draw_sprite_frame(
         image.clip_draw(
             frame_left,
             frame_bottom,
-            frame_width,
-            frame_height,
+            _animation_cell_width,
+            _animation_cell_height,
             center_x,
             center_y,
             draw_width,
@@ -389,8 +424,16 @@ def _draw_health_bars():
 
 
 def draw():
+    has_superman = "superman" in (
+        game_state.player1_character,
+        game_state.player2_character,
+    )
     if (
         _stage_image is None
+        or (
+            has_superman
+            and (_superman_animation_image is None or _superman_animations is None)
+        )
         or _health_bar_image is None
         or _name_button_image is None
         or _name_button_font is None
@@ -408,33 +451,30 @@ def draw():
             _player1_jump_started_at, current_time
         )
         if _is_jump_active(_player1_jump_started_at, current_time):
-            sprite, frame_bounds = _superman_jump_image, _JUMP_FRAME_X_BOUNDS
+            animation = _superman_animations["jump"]
             frame_index = _jump_animation_frame(
                 _player1_jump_started_at, current_time
             )
         elif SDLK_s in _pressed_keys:
-            sprite, frame_bounds = (
-                _superman_crouch_image,
-                _CROUCH_FRAME_X_BOUNDS,
-            )
+            animation = _superman_animations["crouch"]
             frame_index = _animation_frame(
                 _player1_crouch_started_at,
                 current_time,
+                animation["frame_count"],
                 hold_last_frame=True,
-                frame_sequence=_CROUCH_FRAME_SEQUENCE,
             )
         elif SDLK_d in _pressed_keys and SDLK_a not in _pressed_keys:
-            sprite, frame_bounds = _superman_front_image, _FRONT_FRAME_X_BOUNDS
+            animation = _superman_animations["forward"]
             frame_index = None
         elif SDLK_a in _pressed_keys and SDLK_d not in _pressed_keys:
-            sprite, frame_bounds = _superman_back_image, _BACK_FRAME_X_BOUNDS
+            animation = _superman_animations["backward"]
             frame_index = None
         else:
-            sprite, frame_bounds = _superman_idle_image, _IDLE_FRAME_X_BOUNDS
+            animation = _superman_animations["idle"]
             frame_index = None
-        _draw_sprite_frame(
-            sprite,
-            frame_bounds,
+        _draw_animation_frame(
+            _superman_animation_image,
+            animation,
             int(_superman_x),
             frame_index=frame_index,
             center_y=center_y,
@@ -445,33 +485,30 @@ def draw():
             _player2_jump_started_at, current_time
         )
         if _is_jump_active(_player2_jump_started_at, current_time):
-            sprite, frame_bounds = _superman_jump_image, _JUMP_FRAME_X_BOUNDS
+            animation = _superman_animations["jump"]
             frame_index = _jump_animation_frame(
                 _player2_jump_started_at, current_time
             )
         elif SDLK_DOWN in _pressed_keys:
-            sprite, frame_bounds = (
-                _superman_crouch_image,
-                _CROUCH_FRAME_X_BOUNDS,
-            )
+            animation = _superman_animations["crouch"]
             frame_index = _animation_frame(
                 _player2_crouch_started_at,
                 current_time,
+                animation["frame_count"],
                 hold_last_frame=True,
-                frame_sequence=_CROUCH_FRAME_SEQUENCE,
             )
         elif SDLK_LEFT in _pressed_keys and SDLK_RIGHT not in _pressed_keys:
-            sprite, frame_bounds = _superman_front_image, _FRONT_FRAME_X_BOUNDS
+            animation = _superman_animations["forward"]
             frame_index = None
         elif SDLK_RIGHT in _pressed_keys and SDLK_LEFT not in _pressed_keys:
-            sprite, frame_bounds = _superman_back_image, _BACK_FRAME_X_BOUNDS
+            animation = _superman_animations["backward"]
             frame_index = None
         else:
-            sprite, frame_bounds = _superman_idle_image, _IDLE_FRAME_X_BOUNDS
+            animation = _superman_animations["idle"]
             frame_index = None
-        _draw_sprite_frame(
-            sprite,
-            frame_bounds,
+        _draw_animation_frame(
+            _superman_animation_image,
+            animation,
             int(_superman_p2_x),
             True,
             frame_index,
