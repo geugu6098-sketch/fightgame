@@ -6,8 +6,8 @@ from pico2d import get_time, load_image
 _FRAMES_PER_SECOND = 8
 _JUMP_LANDING_FRAME_COUNT = 2
 _JUMP_HEIGHT = 180
-# PixelLab's crouch frames rise above the idle floor line by these source pixels.
-_CROUCH_BASELINE_OFFSETS = (0, -1, -2, -5, -6)
+_IDLE_FOOT_OFFSET = 15
+_CROUCH_BASELINE_OFFSETS = (0, -2, -3, -9, -37)
 
 
 class AnimationSet:
@@ -150,6 +150,10 @@ class AnimationSet:
             * draw_height
             / self._cell_height
         )
+
+    def grounded_center_y(self, ground_y, draw_height):
+        foot_offset = _IDLE_FOOT_OFFSET * draw_height / self._cell_height
+        return ground_y + draw_height / 2 - foot_offset
 
     def draw(
         self,

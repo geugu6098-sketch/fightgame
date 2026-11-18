@@ -2,7 +2,6 @@ import game_config
 from pico2d import SDL_KEYDOWN, SDL_KEYUP
 
 
-_PLAYER_Y = 305
 _PLAYER_HEIGHT = 400
 _PLAYER_MOVE_SPEED = 240
 _PLAYER_X_MIN = 150
@@ -20,6 +19,7 @@ class Player:
         jump_key,
         forward_direction,
         animations,
+        ground_y,
         flip_horizontal=False,
     ):
         self.character = character
@@ -30,6 +30,7 @@ class Player:
         self.jump_key = jump_key
         self.forward_direction = forward_direction
         self.animations = animations
+        self.ground_y = ground_y
         self.flip_horizontal = flip_horizontal
         self.pressed_keys = set()
         self.jump_started_at = None
@@ -84,9 +85,10 @@ class Player:
         if self.character != "superman" or self.animations is None:
             return
 
-        center_y = _PLAYER_Y + self.animations.jump_offset(
-            self.jump_started_at, current_time
-        )
+        center_y = self.animations.grounded_center_y(
+            self.ground_y,
+            _PLAYER_HEIGHT,
+        ) + self.animations.jump_offset(self.jump_started_at, current_time)
         if self.animations.is_jump_active(
             self.jump_started_at, current_time
         ):

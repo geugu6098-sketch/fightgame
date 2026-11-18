@@ -27,12 +27,19 @@ _players = None
 _hud = None
 _last_update_time = 0.0
 _PLAYER_START_X = 180
+# Horizontal floor grid line in train_stage.png, measured from the top.
+_STAGE_FLOOR_SOURCE_Y = 438
 
 
 def init():
     global _stage_image, _players, _hud, _last_update_time
     stage_path = game_config.RESOURCE_DIR / "stage" / "train_stage.png"
     _stage_image = load_image(str(stage_path))
+    ground_y = (
+        (_stage_image.h - _STAGE_FLOOR_SOURCE_Y)
+        * game_config.SCREEN_HEIGHT
+        / _stage_image.h
+    )
 
     characters = (
         game_state.player1_character,
@@ -53,6 +60,7 @@ def init():
             SDLK_w,
             1,
             animations,
+            ground_y,
         ),
         Player(
             characters[1],
@@ -63,6 +71,7 @@ def init():
             SDLK_UP,
             -1,
             animations,
+            ground_y,
             flip_horizontal=True,
         ),
     )
