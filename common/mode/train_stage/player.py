@@ -1,11 +1,9 @@
-import game_config
 from pico2d import SDL_KEYDOWN, SDL_KEYUP
 
 
 _PLAYER_HEIGHT = 400
 _PLAYER_MOVE_SPEED = 240
 _PLAYER_X_MIN = 150
-_PLAYER_X_MAX = game_config.SCREEN_WIDTH - _PLAYER_X_MIN
 
 
 class Player:
@@ -20,6 +18,7 @@ class Player:
         forward_direction,
         animations,
         ground_y,
+        world_width,
         flip_horizontal=False,
     ):
         self.character = character
@@ -31,6 +30,7 @@ class Player:
         self.forward_direction = forward_direction
         self.animations = animations
         self.ground_y = ground_y
+        self.x_max = world_width - _PLAYER_X_MIN
         self.flip_horizontal = flip_horizontal
         self.pressed_keys = set()
         self.jump_started_at = None
@@ -79,9 +79,9 @@ class Player:
             * _PLAYER_MOVE_SPEED
             * elapsed_time
         )
-        self.x = max(_PLAYER_X_MIN, min(self.x, _PLAYER_X_MAX))
+        self.x = max(_PLAYER_X_MIN, min(self.x, self.x_max))
 
-    def draw(self, current_time):
+    def draw(self, current_time, camera_offset=0):
         if self.character != "superman" or self.animations is None:
             return
 
@@ -125,7 +125,7 @@ class Player:
 
         self.animations.draw(
             animation_name,
-            int(self.x),
+            int(self.x - camera_offset),
             center_y,
             _PLAYER_HEIGHT,
             flip_horizontal=self.flip_horizontal,

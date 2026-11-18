@@ -25,6 +25,8 @@ from mode.train_stage.player import Player
 _stage_image = None
 _players = None
 _hud = None
+_stage_width = 0.0
+_camera_offset = 0.0
 _last_update_time = 0.0
 _PLAYER_START_X = 180
 # Horizontal floor grid line in train_stage.png, measured from the top.
@@ -32,13 +34,21 @@ _STAGE_FLOOR_SOURCE_Y = 438
 
 
 def init():
-    global _stage_image, _players, _hud, _last_update_time
+    global _stage_image, _players, _hud
+    global _stage_width, _camera_offset, _last_update_time
     stage_path = game_config.RESOURCE_DIR / "stage" / "train_stage.png"
     _stage_image = load_image(str(stage_path))
+    stage_scale = game_config.SCREEN_HEIGHT / _stage_image.h
+    _stage_width = _stage_image.w * stage_scale
+    _camera_offset = (_stage_width - game_config.SCREEN_WIDTH) / 2
     ground_y = (
         (_stage_image.h - _STAGE_FLOOR_SOURCE_Y)
         * game_config.SCREEN_HEIGHT
         / _stage_image.h
+    )
+    player1_x = _camera_offset + _PLAYER_START_X
+    player2_x = (
+        _camera_offset + game_config.SCREEN_WIDTH - _PLAYER_START_X
     )
 
     characters = (
@@ -53,7 +63,7 @@ def init():
     _players = (
         Player(
             characters[0],
-            _PLAYER_START_X,
+            player1_x,
             SDLK_d,
             SDLK_a,
             SDLK_s,
@@ -61,10 +71,11 @@ def init():
             1,
             animations,
             ground_y,
+            _stage_width,
         ),
         Player(
             characters[1],
-            game_config.SCREEN_WIDTH - _PLAYER_START_X,
+            player2_x,
             SDLK_LEFT,
             SDLK_RIGHT,
             SDLK_DOWN,
@@ -72,6 +83,7 @@ def init():
             -1,
             animations,
             ground_y,
+            _stage_width,
             flip_horizontal=True,
         ),
     )
@@ -80,10 +92,25 @@ def init():
 
 
 def finish():
-    global _stage_image, _players, _hud
+    global _stage_image, _players, _hud, _stage_width, _camera_offset
     _stage_image = None
     _players = None
     _hud = None
+    _stage_width = 0.0
+    _camera_offset = 0.0
+
+
+def _update_camera():
+    global _camera_offset
+    players_center = (_players[0].x + _players[1].x) / 2
+    max_offset = max(0.0, _stage_width - game_config.SCREEN_WIDTH)
+    _camera_offset = max(
+        0.0,
+        min(
+            players_center - game_config.SCREEN_WIDTH / 2,
+            max_offset,
+        ),
+    )
 
 
 def handle_events():
@@ -102,6 +129,7 @@ def handle_events():
     _last_update_time = current_time
     for player in _players:
         player.update(elapsed_time, current_time)
+    _update_camera()
     return None
 
 
@@ -109,12 +137,12 @@ def draw():
     if _stage_image is None or _players is None or _hud is None:
         raise RuntimeError("Train stage mode has not been initialized.")
     _stage_image.draw(
-        game_config.SCREEN_WIDTH // 2,
+        _stage_width / 2 - _camera_offset,
         game_config.SCREEN_HEIGHT // 2,
-        game_config.SCREEN_WIDTH,
+        _stage_width,
         game_config.SCREEN_HEIGHT,
     )
     current_time = get_time()
     for player in _players:
-        player.draw(current_time)
+        player.draw(current_time, _camera_offset)
     _hud.draw()
