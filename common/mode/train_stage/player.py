@@ -30,6 +30,7 @@ class Player:
         self.forward_direction = forward_direction
         self.animations = animations
         self.ground_y = ground_y
+        self.x_min = _PLAYER_X_MIN
         self.x_max = world_width - _PLAYER_X_MIN
         self.flip_horizontal = flip_horizontal
         self.pressed_keys = set()
@@ -79,7 +80,7 @@ class Player:
             * _PLAYER_MOVE_SPEED
             * elapsed_time
         )
-        self.x = max(_PLAYER_X_MIN, min(self.x, self.x_max))
+        self.x = max(self.x_min, min(self.x, self.x_max))
 
     def draw(self, current_time, camera_offset=0):
         if self.character != "superman" or self.animations is None:

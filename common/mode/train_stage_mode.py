@@ -29,6 +29,11 @@ _stage_width = 0.0
 _camera_offset = 0.0
 _last_update_time = 0.0
 _PLAYER_START_X = 180
+_PLAYER_COLLISION_DISTANCE = 120
+_PLAYER_CAMERA_MARGIN = 130
+_MAX_PLAYER_DISTANCE = (
+    game_config.SCREEN_WIDTH - 2 * _PLAYER_CAMERA_MARGIN
+)
 # Horizontal floor grid line in train_stage.png, measured from the top.
 _STAGE_FLOOR_SOURCE_Y = 438
 
@@ -113,6 +118,65 @@ def _update_camera():
     )
 
 
+def _set_player_distance(center_x, distance):
+    player1, player2 = _players
+    player1.x = max(
+        player1.x_min,
+        min(
+            center_x - distance / 2,
+            player2.x_max - distance,
+        ),
+    )
+    player2.x = player1.x + distance
+
+
+def _resolve_player_collision(previous_positions):
+    player1, player2 = _players
+    if player2.x - player1.x >= _PLAYER_COLLISION_DISTANCE:
+        return
+
+    player1_movement = player1.x - previous_positions[0]
+    player2_movement = player2.x - previous_positions[1]
+    if player1_movement > 0 and player2_movement < 0:
+        _set_player_distance(
+            (player1.x + player2.x) / 2,
+            _PLAYER_COLLISION_DISTANCE,
+        )
+    elif player1_movement > 0:
+        _set_player_distance(
+            player2.x - _PLAYER_COLLISION_DISTANCE / 2,
+            _PLAYER_COLLISION_DISTANCE,
+        )
+    elif player2_movement < 0:
+        _set_player_distance(
+            player1.x + _PLAYER_COLLISION_DISTANCE / 2,
+            _PLAYER_COLLISION_DISTANCE,
+        )
+    else:
+        _set_player_distance(
+            (player1.x + player2.x) / 2,
+            _PLAYER_COLLISION_DISTANCE,
+        )
+
+
+def _resolve_camera_distance(previous_positions):
+    player1, player2 = _players
+    if player2.x - player1.x <= _MAX_PLAYER_DISTANCE:
+        return
+
+    player1_movement = player1.x - previous_positions[0]
+    player2_movement = player2.x - previous_positions[1]
+    if player1_movement < 0 and player2_movement > 0:
+        center_x = (player1.x + player2.x) / 2
+    elif player1_movement < 0:
+        center_x = player2.x - _MAX_PLAYER_DISTANCE / 2
+    elif player2_movement > 0:
+        center_x = player1.x + _MAX_PLAYER_DISTANCE / 2
+    else:
+        center_x = (player1.x + player2.x) / 2
+    _set_player_distance(center_x, _MAX_PLAYER_DISTANCE)
+
+
 def handle_events():
     global _last_update_time
     for event in get_events():
@@ -127,8 +191,11 @@ def handle_events():
     current_time = get_time()
     elapsed_time = max(0.0, current_time - _last_update_time)
     _last_update_time = current_time
+    previous_positions = tuple(player.x for player in _players)
     for player in _players:
         player.update(elapsed_time, current_time)
+    _resolve_player_collision(previous_positions)
+    _resolve_camera_distance(previous_positions)
     _update_camera()
     return None
 
