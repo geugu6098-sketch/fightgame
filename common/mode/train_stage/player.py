@@ -89,21 +89,29 @@ class Player:
         center_y = self.animations.grounded_center_y(
             self.ground_y,
             _PLAYER_HEIGHT,
-        ) + self.animations.jump_offset(self.jump_started_at, current_time)
+        ) + self.animations.jump_offset(
+            self.jump_started_at,
+            current_time,
+            _PLAYER_HEIGHT,
+        )
         if self.animations.is_jump_active(
             self.jump_started_at, current_time
         ):
-            animation_name = "jump"
-            frame_index = self.animations.jump_frame_index(
+            jump_frame_index = self.animations.jump_frame_index(
                 self.jump_started_at, current_time
             )
+            # Later jump cells touch the sheet's top edge.
+            if jump_frame_index < 3:
+                animation_name = "jump"
+                frame_index = jump_frame_index
+            else:
+                animation_name = "idle"
+                frame_index = None
         elif self.crouch_key in self.pressed_keys:
             animation_name = "crouch"
-            frame_index = self.animations.frame_index(
-                animation_name,
+            frame_index = self.animations.crouch_frame_index(
                 self.crouch_started_at,
                 current_time,
-                hold_last_frame=True,
             )
             center_y += self.animations.baseline_offset(
                 animation_name,

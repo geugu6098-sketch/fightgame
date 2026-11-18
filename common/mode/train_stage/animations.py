@@ -4,10 +4,12 @@ from pico2d import get_time, load_image
 
 
 _FRAMES_PER_SECOND = 8
-_JUMP_LANDING_FRAME_COUNT = 2
+_JUMP_TAKEOFF_FRAME_COUNT = 2
+_JUMP_LANDING_FRAME_COUNT = 1
 _JUMP_HEIGHT = 180
 _IDLE_FOOT_OFFSET = 15
 _CROUCH_BASELINE_OFFSETS = (0, -2, -3, -9, -37)
+_JUMP_GROUNDING_OFFSETS = (0, 1, 2, 0, 0, 0, 0)
 
 
 class AnimationSet:
@@ -55,11 +57,22 @@ class AnimationSet:
                 "Superman animation metadata is missing: "
                 + ", ".join(missing_animations)
             )
+        if (
+            east_rows[animation_names["crouch"]]["frame_count"]
+            < len(_CROUCH_BASELINE_OFFSETS)
+        ):
+            raise RuntimeError(
+                "Superman crouch animation has too few grounded frames."
+            )
 
         self._animations = {
             action: {
                 "row": east_rows[name]["row"],
-                "frame_count": east_rows[name]["frame_count"],
+                "frame_count": (
+                    len(_CROUCH_BASELINE_OFFSETS)
+                    if action == "crouch"
+                    else east_rows[name]["frame_count"]
+                ),
             }
             for action, name in animation_names.items()
         }
@@ -69,7 +82,13 @@ class AnimationSet:
             for animation in self._animations.values()
         ):
             raise RuntimeError("Superman animation has an invalid frame count.")
-        if self.frame_count("jump") <= _JUMP_LANDING_FRAME_COUNT:
+        if self.frame_count("jump") != len(_JUMP_GROUNDING_OFFSETS):
+            raise RuntimeError(
+                "Superman jump animation does not match its grounding offsets."
+            )
+        if self.frame_count("jump") <= (
+            _JUMP_TAKEOFF_FRAME_COUNT + _JUMP_LANDING_FRAME_COUNT
+        ):
             raise RuntimeError("Superman jump animation has no flight frames.")
         if self.frame_count("crouch") != len(_CROUCH_BASELINE_OFFSETS):
             raise RuntimeError(
@@ -100,6 +119,12 @@ class AnimationSet:
             return min(frame, frame_count - 1)
         return frame % frame_count
 
+    def crouch_frame_index(self, started_at, current_time):
+        frame = int(
+            max(0.0, current_time - started_at) * _FRAMES_PER_SECOND
+        )
+        return min(frame, len(_CROUCH_BASELINE_OFFSETS) - 1)
+
     def jump_duration(self):
         return self.frame_count("jump") / _FRAMES_PER_SECOND
 
@@ -110,37 +135,44 @@ class AnimationSet:
         )
 
     def jump_frame_index(self, started_at, current_time):
-        frame_count = self.frame_count("jump")
-        flight_frame_count = frame_count - _JUMP_LANDING_FRAME_COUNT
-        flight_duration = flight_frame_count / _FRAMES_PER_SECOND
-        elapsed_time = max(0.0, current_time - started_at)
-        if elapsed_time < flight_duration:
-            return min(
-                int(elapsed_time * _FRAMES_PER_SECOND),
-                flight_frame_count - 1,
-            )
-        landing_frame = flight_frame_count + int(
-            (elapsed_time - flight_duration) * _FRAMES_PER_SECOND
+        return self.frame_index(
+            "jump",
+            started_at,
+            current_time,
+            hold_last_frame=True,
         )
-        return min(landing_frame, frame_count - 1)
 
-    def jump_offset(self, started_at, current_time):
-        if started_at is None:
+    def jump_offset(self, started_at, current_time, draw_height):
+        if started_at is None or not self.is_jump_active(
+            started_at,
+            current_time,
+        ):
             return 0.0
+        frame_index = self.jump_frame_index(started_at, current_time)
+        grounding_offset = (
+            _JUMP_GROUNDING_OFFSETS[frame_index]
+            * draw_height
+            / self._cell_height
+        )
+        elapsed = max(0.0, current_time - started_at)
+        flight_start = _JUMP_TAKEOFF_FRAME_COUNT / _FRAMES_PER_SECOND
         flight_duration = (
-            self.frame_count("jump") - _JUMP_LANDING_FRAME_COUNT
+            self.frame_count("jump")
+            - _JUMP_TAKEOFF_FRAME_COUNT
+            - _JUMP_LANDING_FRAME_COUNT
         ) / _FRAMES_PER_SECOND
-        initial_velocity = 4 * _JUMP_HEIGHT / flight_duration
-        gravity = 8 * _JUMP_HEIGHT / (flight_duration ** 2)
-        elapsed_time = min(
+        flight_elapsed = min(
             flight_duration,
-            max(0.0, current_time - started_at),
+            max(0.0, elapsed - flight_start),
         )
-        return max(
+        initial_velocity = 4 * _JUMP_HEIGHT / flight_duration
+        gravity = 8 * _JUMP_HEIGHT / flight_duration ** 2
+        jump_height = max(
             0.0,
-            initial_velocity * elapsed_time
-            - 0.5 * gravity * elapsed_time ** 2,
+            initial_velocity * flight_elapsed
+            - 0.5 * gravity * flight_elapsed ** 2,
         )
+        return jump_height + grounding_offset
 
     def baseline_offset(self, animation_name, frame_index, draw_height):
         if animation_name != "crouch":
