@@ -1,93 +1,19 @@
 {
-  "character": {
-    "id": "79288188-d0b4-448e-9dd3-faa961bd965a",
-    "name": "Idle",
-    "prompt": "A powerful Superman-inspired superhero fighter for a 2D arcade fighting game, designed in detailed 16-bit pixel art style.\n\nHe has a tall, muscular physique, short black hair with a distinctive curl on his forehead, a strong jawline, and a confident, calm facial expression. He wears a classic bright blue superhero suit, a flowing red cape, red boots, a red belt, and a prominent red and yellow shield emblem on his chest.\n\nIdle stance: Floating slightly above the ground, approximately a few inches in the air. His body remains upright and relaxed, with both arms hanging naturally down at his sides. His hands are relaxed, not clenched into fists. His legs are slightly apart and naturally bent, with both feet clearly off the ground. His red cape gently flows behind him. He has a calm, confident, fearless expression, as if effortlessly hovering while facing his opponent.\n\nFull body visible, side-view fighting game perspective, facing right. Consistent character proportions, strong recognizable silhouette, clean pixel edges, vibrant colors, detailed retro arcade fighting game sprite aesthetic. Transparent background, no shadows or environment.",
-    "size": {
-      "width": 128,
-      "height": 240
+  "animations": {
+    "idle": {
+      "image": "superman_idle.png",
+      "columns": 6,
+      "rows": 2
     },
-    "directions": 8,
-    "view": "side"
-  },
-  "spritesheet": {
-    "path": "A_powerful_Superman-insp-Idle.png",
-    "cell_size": {
-      "width": 256,
-      "height": 256
+    "walk": {
+      "image": "superman_walk.png",
+      "columns": 6,
+      "rows": 2
     },
-    "sheet_size": {
-      "width": 2048,
-      "height": 1792
-    },
-    "columns": 8,
-    "pivot": "cell-center",
-    "rows": [
-      {
-        "row": 0,
-        "type": "rotations",
-        "frame_count": 8,
-        "directions": [
-          "south",
-          "south-east",
-          "east",
-          "north-east",
-          "north",
-          "north-west",
-          "west",
-          "south-west"
-        ]
-      },
-      {
-        "row": 1,
-        "type": "animation",
-        "frame_count": 5,
-        "animation": "Crouching",
-        "animation_group_id": "0d001ccf-1c17-413c-8fc6-48ec308f5e88",
-        "direction": "east"
-      },
-      {
-        "row": 2,
-        "type": "animation",
-        "frame_count": 4,
-        "animation": "Breathing Idle",
-        "animation_group_id": "2a1c3f9f-8e22-41ce-bf45-0a9b111c19c1",
-        "direction": "south"
-      },
-      {
-        "row": 3,
-        "type": "animation",
-        "frame_count": 4,
-        "animation": "Breathing Idle_2",
-        "animation_group_id": "3889ea50-e453-4009-8b67-5d231f94c85f",
-        "direction": "east"
-      },
-      {
-        "row": 4,
-        "type": "animation",
-        "frame_count": 8,
-        "animation": "Walking",
-        "animation_group_id": "7eb93cba-973d-437a-bc7c-e5a6ec335523",
-        "direction": "east"
-      },
-      {
-        "row": 5,
-        "type": "animation",
-        "frame_count": 7,
-        "animation": "Two-Footed Jump",
-        "animation_group_id": "93f45ffc-d35b-4f2d-b460-738cb36ef886",
-        "direction": "east"
-      },
-      {
-        "row": 6,
-        "type": "animation",
-        "frame_count": 8,
-        "animation": "Walk backwards continuously in a side-view fighting stance while always facing right. Move the body backward with clear alternating backward steps; do not turn around, do not walk forward, and keep the camera fixed.",
-        "animation_group_id": "e1c12b13-cb11-4dd5-afaa-7c16cc832e5d",
-        "direction": "east"
-      }
-    ]
-  },
-  "export_version": "1.0",
-  "export_date": "2026-11-18T11:59:24.369658+00:00"
+    "jump": {
+      "image": "superman_jump.png",
+      "columns": 6,
+      "rows": 2
+    }
+  }
 }

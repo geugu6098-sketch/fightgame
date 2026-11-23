@@ -2,12 +2,18 @@ from pico2d import (
     SDLK_DOWN,
     SDLK_ESCAPE,
     SDLK_LEFT,
+    SDLK_PERIOD,
     SDLK_RIGHT,
+    SDLK_SEMICOLON,
+    SDLK_SLASH,
     SDLK_UP,
     SDLK_a,
     SDLK_d,
+    SDLK_g,
+    SDLK_q,
     SDLK_s,
     SDLK_w,
+    SDLK_y,
     SDL_KEYDOWN,
     SDL_QUIT,
     get_events,
@@ -27,10 +33,12 @@ _players = None
 _hud = None
 _stage_width = 0.0
 _camera_offset = 0.0
+_camera_y_offset = 0.0
 _last_update_time = 0.0
 _PLAYER_START_X = 180
 _PLAYER_COLLISION_DISTANCE = 120
 _PLAYER_CAMERA_MARGIN = 130
+_CAMERA_JUMP_FOLLOW_RATIO = 0.5
 _MAX_PLAYER_DISTANCE = (
     game_config.SCREEN_WIDTH - 2 * _PLAYER_CAMERA_MARGIN
 )
@@ -40,12 +48,14 @@ _STAGE_FLOOR_SOURCE_Y = 438
 
 def init():
     global _stage_image, _players, _hud
-    global _stage_width, _camera_offset, _last_update_time
+    global _stage_width, _camera_offset, _camera_y_offset
+    global _last_update_time
     stage_path = game_config.RESOURCE_DIR / "stage" / "train_stage.png"
     _stage_image = load_image(str(stage_path))
     stage_scale = game_config.SCREEN_HEIGHT / _stage_image.h
     _stage_width = _stage_image.w * stage_scale
     _camera_offset = (_stage_width - game_config.SCREEN_WIDTH) / 2
+    _camera_y_offset = 0.0
     ground_y = (
         (_stage_image.h - _STAGE_FLOOR_SOURCE_Y)
         * game_config.SCREEN_HEIGHT
@@ -77,6 +87,9 @@ def init():
             animations,
             ground_y,
             _stage_width,
+            light_attack_key=SDLK_g,
+            heavy_attack_key=SDLK_y,
+            guard_key=SDLK_q,
         ),
         Player(
             characters[1],
@@ -90,6 +103,9 @@ def init():
             ground_y,
             _stage_width,
             flip_horizontal=True,
+            light_attack_key=SDLK_SLASH,
+            heavy_attack_key=SDLK_SEMICOLON,
+            guard_key=SDLK_PERIOD,
         ),
     )
     _hud = HUD()
@@ -98,15 +114,17 @@ def init():
 
 def finish():
     global _stage_image, _players, _hud, _stage_width, _camera_offset
+    global _camera_y_offset
     _stage_image = None
     _players = None
     _hud = None
     _stage_width = 0.0
     _camera_offset = 0.0
+    _camera_y_offset = 0.0
 
 
-def _update_camera():
-    global _camera_offset
+def _update_camera(current_time):
+    global _camera_offset, _camera_y_offset
     players_center = (_players[0].x + _players[1].x) / 2
     max_offset = max(0.0, _stage_width - game_config.SCREEN_WIDTH)
     _camera_offset = max(
@@ -116,6 +134,27 @@ def _update_camera():
             max_offset,
         ),
     )
+    jump_height = max(
+        (
+            player.animations.jump_offset(
+                player.jump_started_at,
+                current_time,
+            )
+            for player in _players
+            if player.animations is not None
+        ),
+        default=0.0,
+    )
+    _camera_y_offset = jump_height * _CAMERA_JUMP_FOLLOW_RATIO
+    stage_height = game_config.SCREEN_HEIGHT + _camera_y_offset
+    ground_y = (
+        (_stage_image.h - _STAGE_FLOOR_SOURCE_Y)
+        * stage_height
+        / _stage_image.h
+        - _camera_y_offset
+    )
+    for player in _players:
+        player.ground_y = ground_y
 
 
 def _set_player_distance(center_x, distance):
@@ -159,6 +198,23 @@ def _resolve_player_collision(previous_positions):
         )
 
 
+def _resolve_attacks(current_time):
+    player1, player2 = _players
+    for attacker, defender in (
+        (player1, player2),
+        (player2, player1),
+    ):
+        attack = attacker.attack_hit_window(current_time)
+        if attack is None:
+            continue
+        distance = (
+            defender.x - attacker.x
+        ) * attacker.forward_direction
+        if 0 <= distance <= attack.range:
+            defender.take_damage(attack.damage, current_time)
+            attacker.mark_attack_hit()
+
+
 def _resolve_camera_distance(previous_positions):
     player1, player2 = _players
     if player2.x - player1.x <= _MAX_PLAYER_DISTANCE:
@@ -195,8 +251,9 @@ def handle_events():
     for player in _players:
         player.update(elapsed_time, current_time)
     _resolve_player_collision(previous_positions)
+    _resolve_attacks(current_time)
     _resolve_camera_distance(previous_positions)
-    _update_camera()
+    _update_camera(current_time)
     return None
 
 
@@ -205,11 +262,15 @@ def draw():
         raise RuntimeError("Train stage mode has not been initialized.")
     _stage_image.draw(
         _stage_width / 2 - _camera_offset,
-        game_config.SCREEN_HEIGHT // 2,
+        game_config.SCREEN_HEIGHT // 2 - _camera_y_offset / 2,
         _stage_width,
-        game_config.SCREEN_HEIGHT,
+        game_config.SCREEN_HEIGHT + _camera_y_offset,
     )
     current_time = get_time()
     for player in _players:
-        player.draw(current_time, _camera_offset)
-    _hud.draw()
+        player.draw(
+            current_time,
+            _camera_offset,
+            camera_y_offset=_camera_y_offset,
+        )
+    _hud.draw(_players)
