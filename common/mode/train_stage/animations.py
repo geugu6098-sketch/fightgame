@@ -63,11 +63,16 @@ class AnimationSet:
                 raise RuntimeError(
                     "Superman animation metadata has invalid dimensions."
                 )
+            frame_count = spec.get("frame_count", columns * rows)
+            if frame_count <= 0 or frame_count > columns * rows:
+                raise RuntimeError(
+                    "Superman animation metadata has an invalid frame count."
+                )
             animations[name] = {
                 "image": image,
                 "columns": columns,
                 "rows": rows,
-                "frame_count": columns * rows,
+                "frame_count": frame_count,
             }
         return cls(animations)
 

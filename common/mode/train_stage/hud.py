@@ -1,6 +1,7 @@
 import game_config
 import game_state
 import menu_ui
+from mode.train_stage.combat import MAX_HEALTH
 from pico2d import draw_rectangle, load_image
 
 
@@ -91,7 +92,7 @@ class HUD:
             - _HEALTH_BAR_HEIGHT / 2
             + (self._health_bar_image.h - y_start) * scale_y
         )
-        remaining_health = max(0, min(health, 100)) / 100
+        remaining_health = max(0, min(health, MAX_HEALTH)) / MAX_HEALTH
         if player_number == 1:
             mask_left = bar_left + (bar_right - bar_left) * remaining_health
             mask_right = bar_right

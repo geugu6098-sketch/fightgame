@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 
 
-MAX_HEALTH = 100
-GUARD_DAMAGE_MULTIPLIER = 0.25
+MAX_HEALTH = 1000
+GUARD_DAMAGE_MULTIPLIER = 0.5
 
 
 @dataclass(frozen=True)
@@ -22,7 +22,7 @@ class AttackProfile:
 ATTACKS = {
     "light": AttackProfile(
         "light_attack",
-        damage=8,
+        damage=50,
         range=150,
         startup=0.25,
         active=0.125,
@@ -30,7 +30,7 @@ ATTACKS = {
     ),
     "heavy": AttackProfile(
         "heavy_attack",
-        damage=25,
+        damage=100,
         range=240,
         startup=0.375,
         active=0.125,

@@ -13,7 +13,8 @@
     "jump": {
       "image": "superman_jump.png",
       "columns": 6,
-      "rows": 2
+      "rows": 2,
+      "frame_count": 7
     },
     "sit": {
       "image": "superman_sit.png",
