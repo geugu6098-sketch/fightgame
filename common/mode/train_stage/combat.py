@@ -24,9 +24,9 @@ ATTACKS = {
         "light_attack",
         damage=8,
         range=150,
-        startup=0.125,
+        startup=0.25,
         active=0.125,
-        recovery=0.125,
+        recovery=0.375,
     ),
     "heavy": AttackProfile(
         "heavy_attack",

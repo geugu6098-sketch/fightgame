@@ -14,6 +14,26 @@
       "image": "superman_jump.png",
       "columns": 6,
       "rows": 2
+    },
+    "sit": {
+      "image": "superman_sit.png",
+      "columns": 6,
+      "rows": 1
+    },
+    "guard": {
+      "image": "superman_quard.png",
+      "columns": 6,
+      "rows": 1
+    },
+    "weak": {
+      "image": "superman_weak_frames.png",
+      "columns": 6,
+      "rows": 1
+    },
+    "strong": {
+      "image": "superman_strong_frames.png",
+      "columns": 6,
+      "rows": 1
     }
   }
 }

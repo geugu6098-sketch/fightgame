@@ -179,6 +179,8 @@ class Player:
             return
         if self.is_guarding(current_time):
             return
+        if self.crouch_key in self.pressed_keys:
+            return
         direction = int(self.forward_key in self.pressed_keys) - int(
             self.backward_key in self.pressed_keys
         )
@@ -236,8 +238,13 @@ class Player:
                 animation_name = "idle"
                 frame_index = None
         elif self.crouch_key in self.pressed_keys:
-            animation_name = "idle"
-            frame_index = None
+            animation_name = "crouch"
+            frame_index = self.animations.frame_index(
+                animation_name,
+                self.crouch_started_at,
+                current_time,
+                hold_last_frame=True,
+            )
         elif self.forward_key in self.pressed_keys and (
             self.backward_key not in self.pressed_keys
         ):

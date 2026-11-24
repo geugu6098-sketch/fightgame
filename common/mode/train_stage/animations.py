@@ -12,15 +12,28 @@ _ANIMATION_ACTIONS = {
     "forward": "walk",
     "backward": "walk",
     "jump": "jump",
+    "crouch": "sit",
+    "guard": "guard",
+    "light_attack": "weak",
+    "heavy_attack": "strong",
+}
+_ANIMATION_ASSETS = {
+    "idle",
+    "walk",
+    "jump",
+    "sit",
+    "guard",
+    "weak",
+    "strong",
 }
 
 
 class AnimationSet:
     def __init__(self, animations):
         self._animations = animations
-        if set(animations) != {"idle", "walk", "jump"}:
+        if set(animations) != _ANIMATION_ASSETS:
             raise RuntimeError(
-                "Superman must have only idle, walk, and jump animations."
+                "Superman animation set does not match the available assets."
             )
 
     @classmethod
@@ -30,10 +43,10 @@ class AnimationSet:
             metadata = json.load(metadata_file)
 
         animation_specs = metadata["animations"]
-        if set(animation_specs) != {"idle", "walk", "jump"}:
+        if set(animation_specs) != _ANIMATION_ASSETS:
             raise RuntimeError(
-                "Superman animation metadata must define only idle, walk, "
-                "and jump."
+                "Superman animation metadata does not match the available "
+                "assets."
             )
 
         animations = {}
