@@ -36,6 +36,7 @@ from mode.train_stage.player import Player
 
 
 _stage_image = None
+_batman_idle_image = None
 _players = None
 _hud = None
 _stage_width = 0.0
@@ -58,7 +59,7 @@ _STAGE_FLOOR_SOURCE_Y = 438
 
 
 def init():
-    global _stage_image, _players, _hud
+    global _stage_image, _batman_idle_image, _players, _hud
     global _stage_width, _camera_offset, _camera_y_offset
     global _last_update_time
     global _match_result_started_at, _match_result_loser_number
@@ -90,6 +91,15 @@ def init():
     if "superman" in characters:
         character_dir = game_config.RESOURCE_DIR / "character" / "superman"
         animations = AnimationSet.load(character_dir)
+    _batman_idle_image = None
+    if "batman" in characters:
+        batman_idle_path = (
+            game_config.RESOURCE_DIR
+            / "character"
+            / "batman"
+            / "batman_idle.png"
+        )
+        _batman_idle_image = load_image(str(batman_idle_path))
 
     _players = (
         Player(
@@ -110,6 +120,11 @@ def init():
             wind_attack_key=SDLK_2,
             fly_attack_key=SDLK_3,
             special_attack_key_labels=("1", "2", "3"),
+            idle_image=(
+                _batman_idle_image
+                if characters[0] == "batman"
+                else None
+            ),
         ),
         Player(
             characters[1],
@@ -130,6 +145,11 @@ def init():
             wind_attack_key=SDLK_9,
             fly_attack_key=SDLK_0,
             special_attack_key_labels=("8", "9", "0"),
+            idle_image=(
+                _batman_idle_image
+                if characters[1] == "batman"
+                else None
+            ),
         ),
     )
     _hud = HUD()
@@ -137,11 +157,13 @@ def init():
 
 
 def finish():
-    global _stage_image, _players, _hud, _stage_width, _camera_offset
+    global _stage_image, _batman_idle_image, _players, _hud
+    global _stage_width, _camera_offset
     global _camera_y_offset
     global _match_result_started_at, _match_result_loser_number
     global _match_result_winner_number
     _stage_image = None
+    _batman_idle_image = None
     _players = None
     _hud = None
     _stage_width = 0.0

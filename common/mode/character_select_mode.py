@@ -15,13 +15,16 @@ import menu_ui
 _character_select_image = None
 _character_button_image = None
 _superman_logo = None
+_batman_logo = None
 _player1_marker_image = None
 _player2_marker_image = None
 _exit_button_image = None
 _exit_button_font = None
-_first_character_button_hovered = False
+_hovered_character_button_index = None
 _player1_button_index = None
 _player2_button_index = None
+_CHARACTER_IDS = ("superman", "batman")
+_CHARACTER_LABELS = ("슈퍼맨", "배트맨")
 
 _character_button_positions = tuple(
     (
@@ -52,14 +55,15 @@ _decision_button_center = (
 
 
 def init():
-    global _character_select_image, _character_button_image, _superman_logo
+    global _character_select_image, _character_button_image
+    global _superman_logo, _batman_logo
     global _player1_marker_image, _player2_marker_image
     global _exit_button_image, _exit_button_font
-    global _first_character_button_hovered
+    global _hovered_character_button_index
     global _player1_button_index, _player2_button_index
     game_state.player1_character = None
     game_state.player2_character = None
-    _first_character_button_hovered = False
+    _hovered_character_button_index = None
     _player1_button_index = None
     _player2_button_index = None
     image_path = game_config.RESOURCE_DIR / "screen" / "main_select.png"
@@ -73,6 +77,13 @@ def init():
         / "superman_logo.png"
     )
     _superman_logo = load_image(str(logo_path))
+    batman_logo_path = (
+        game_config.RESOURCE_DIR
+        / "character"
+        / "batman"
+        / "batman_logo.png"
+    )
+    _batman_logo = load_image(str(batman_logo_path))
     _player1_marker_image = load_image(
         str(game_config.RESOURCE_DIR / "screen" / "1p.png")
     )
@@ -83,28 +94,30 @@ def init():
 
 
 def finish():
-    global _character_select_image, _character_button_image, _superman_logo
+    global _character_select_image, _character_button_image
+    global _superman_logo, _batman_logo
     global _player1_marker_image, _player2_marker_image
     global _exit_button_image, _exit_button_font
-    global _first_character_button_hovered
+    global _hovered_character_button_index
     global _player1_button_index, _player2_button_index
     _character_select_image = None
     _character_button_image = None
     _superman_logo = None
+    _batman_logo = None
     _player1_marker_image = None
     _player2_marker_image = None
     _exit_button_image = None
     _exit_button_font = None
-    _first_character_button_hovered = False
+    _hovered_character_button_index = None
     _player1_button_index = None
     _player2_button_index = None
 
 
-def _is_first_character_button_clicked(event):
+def _is_character_button_clicked(event, button_index):
     if event.type != SDL_MOUSEBUTTONDOWN or event.button != SDL_BUTTON_LEFT:
         return False
 
-    x, y = _character_button_positions[0]
+    x, y = _character_button_positions[button_index]
     mouse_y = game_config.SCREEN_HEIGHT - event.y
     half_size = _character_button_size // 2
     return (
@@ -130,29 +143,36 @@ def _is_decision_button_clicked(event):
 
 
 def handle_events():
-    global _first_character_button_hovered
+    global _hovered_character_button_index
     global _player1_button_index, _player2_button_index
     for event in get_events():
         if event.type == SDL_QUIT:
             return "quit"
         if event.type == SDL_MOUSEMOTION:
-            x, y = _character_button_positions[0]
-            _first_character_button_hovered = menu_ui.point_over_button(
-                event,
-                x,
-                y,
-                _character_button_size,
-                _character_button_size,
-            )
+            _hovered_character_button_index = None
+            for button_index in range(len(_CHARACTER_IDS)):
+                x, y = _character_button_positions[button_index]
+                if menu_ui.point_over_button(
+                    event,
+                    x,
+                    y,
+                    _character_button_size,
+                    _character_button_size,
+                ):
+                    _hovered_character_button_index = button_index
+                    break
         if menu_ui.exit_button_clicked(event):
             return "select"
-        if _is_first_character_button_clicked(event):
+        for button_index, character_id in enumerate(_CHARACTER_IDS):
+            if not _is_character_button_clicked(event, button_index):
+                continue
             if game_state.player1_character is None:
-                game_state.player1_character = "superman"
-                _player1_button_index = 0
+                game_state.player1_character = character_id
+                _player1_button_index = button_index
             elif game_state.player2_character is None:
-                game_state.player2_character = "superman"
-                _player2_button_index = 0
+                game_state.player2_character = character_id
+                _player2_button_index = button_index
+            break
         if _is_decision_button_clicked(event):
             if (
                 game_state.player1_character is not None
@@ -167,6 +187,7 @@ def draw():
         _character_select_image is None
         or _character_button_image is None
         or _superman_logo is None
+        or _batman_logo is None
         or _player1_marker_image is None
         or _player2_marker_image is None
         or _exit_button_image is None
@@ -186,8 +207,9 @@ def draw():
             _character_button_size,
             _character_button_size,
         )
-    x, y = _character_button_positions[0]
-    _superman_logo.draw(x, y, _superman_logo_size, _superman_logo_size)
+    for button_index, logo in enumerate((_superman_logo, _batman_logo)):
+        x, y = _character_button_positions[button_index]
+        logo.draw(x, y, _superman_logo_size, _superman_logo_size)
     if _player1_button_index is not None:
         x, y = _character_button_positions[_player1_button_index]
         _player1_marker_image.draw(
@@ -204,11 +226,11 @@ def draw():
             _player_marker_size,
             _player_marker_size,
         )
-    if _first_character_button_hovered:
+    if _hovered_character_button_index is not None:
         menu_ui.draw_hover_button(
             _exit_button_image,
             _exit_button_font,
-            "슈퍼맨",
+            _CHARACTER_LABELS[_hovered_character_button_index],
             60,
         )
     menu_ui.draw_exit_button(_exit_button_image, _exit_button_font)

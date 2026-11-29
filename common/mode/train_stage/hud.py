@@ -25,7 +25,10 @@ _ABILITY_BUTTON_MARGIN = round(20 * game_config.SCREEN_SCALE)
 _ABILITY_NUMBER_FONT_SIZE = round(26 * game_config.SCREEN_SCALE)
 _ABILITY_DETAIL_FONT_SIZE = round(14 * game_config.SCREEN_SCALE)
 _ABILITY_NAMES = ("laser", "wind", "fly")
-_CHARACTER_LABELS = {"superman": ("슈퍼맨", 60)}
+_CHARACTER_LABELS = {
+    "superman": ("슈퍼맨", 60),
+    "batman": ("배트맨", 60),
+}
 _DEFAULT_CHARACTER_LABEL = ("상대", 40)
 
 

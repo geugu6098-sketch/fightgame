@@ -17,6 +17,13 @@ from mode.train_stage.combat import (
 _PLAYER_HEIGHT = round(400 * game_config.SCREEN_SCALE)
 _PLAYER_MOVE_SPEED = round(240 * game_config.SCREEN_SCALE)
 _PLAYER_X_MIN = round(150 * game_config.SCREEN_SCALE)
+_BATMAN_IDLE_FRAME_RATE = 8
+# Sprite spans exclude Batman's cowl ears and align both characters' feet.
+_BATMAN_IDLE_FOOT_OFFSET_PIXELS = 1
+_SUPERMAN_IDLE_VISIBLE_HEIGHT_PIXELS = 107
+_BATMAN_IDLE_VISIBLE_HEIGHT_PIXELS = 116
+_BATMAN_REFERENCE_HEIGHT_CM = 188
+_SUPERMAN_REFERENCE_HEIGHT_CM = 190
 _HIT_FLASH_DURATION = 0.15  # seconds
 _LASER_PROJECTILE_SPEED = round(1400 * game_config.SCREEN_SCALE)
 _STATUS_COLORS = {
@@ -49,6 +56,7 @@ class Player:
         wind_attack_key=None,
         fly_attack_key=None,
         special_attack_key_labels=None,
+        idle_image=None,
     ):
         self.character = character
         self.x = start_x
@@ -71,6 +79,16 @@ class Player:
         )
         self.forward_direction = forward_direction
         self.animations = animations
+        self.idle_image = idle_image
+        self._idle_frame_count = 0
+        if idle_image is not None:
+            if idle_image.h <= 0 or idle_image.w % idle_image.h:
+                raise ValueError(
+                    "Idle sprite sheets must contain square frames."
+                )
+            self._idle_frame_count = idle_image.w // idle_image.h
+        if character == "batman" and self._idle_frame_count == 0:
+            raise ValueError("Batman requires an idle sprite sheet.")
         self.ground_y = ground_y
         self.x_min = _PLAYER_X_MIN
         self.x_max = world_width - _PLAYER_X_MIN
@@ -751,6 +769,13 @@ class Player:
         self._attack_last_updated_at = current_time
 
     def draw(self, current_time, camera_offset=0, camera_y_offset=0):
+        if self.character == "batman":
+            self._draw_batman_idle(
+                current_time,
+                camera_offset,
+                camera_y_offset,
+            )
+            return
         if self.character != "superman" or self.animations is None:
             return
 
@@ -887,6 +912,59 @@ class Player:
                 current_time,
                 center_y,
                 camera_offset,
+            )
+
+    def _draw_batman_idle(
+        self,
+        current_time,
+        camera_offset,
+        camera_y_offset,
+    ):
+        frame_height = self.idle_image.h
+        frame_width = frame_height
+        frame_index = (
+            int(current_time * _BATMAN_IDLE_FRAME_RATE)
+            % self._idle_frame_count
+        )
+        draw_height = round(
+            _PLAYER_HEIGHT
+            * _SUPERMAN_IDLE_VISIBLE_HEIGHT_PIXELS
+            / _BATMAN_IDLE_VISIBLE_HEIGHT_PIXELS
+            * _BATMAN_REFERENCE_HEIGHT_CM
+            / _SUPERMAN_REFERENCE_HEIGHT_CM
+        )
+        draw_width = frame_width * draw_height // frame_height
+        center_y = (
+            self.ground_y
+            + draw_height / 2
+            - _BATMAN_IDLE_FOOT_OFFSET_PIXELS
+            * draw_height
+            / frame_height
+            - camera_y_offset
+        )
+        draw_args = (
+            frame_index * frame_width,
+            0,
+            frame_width,
+            frame_height,
+        )
+        draw_position = (
+            int(self.x - camera_offset),
+            center_y,
+            draw_width,
+            draw_height,
+        )
+        if self.flip_horizontal:
+            self.idle_image.clip_composite_draw(
+                *draw_args,
+                0,
+                "h",
+                *draw_position,
+            )
+        else:
+            self.idle_image.clip_draw(
+                *draw_args,
+                *draw_position,
             )
 
     def _draw_laser_projectile(

@@ -9,6 +9,7 @@ _FRAMES_PER_SECOND = 8
 _JUMP_TAKEOFF_FRAME_COUNT = 2
 _JUMP_LANDING_FRAME_COUNT = 1
 _JUMP_HEIGHT = round(180 * game_config.SCREEN_SCALE)
+_IDLE_FOOT_OFFSET_PIXELS = 8
 _LASER_BEAM_SOURCE_X = 90
 _LASER_BEAM_SOURCE_Y = 14
 _LASER_BEAM_SOURCE_WIDTH = 63
@@ -210,7 +211,9 @@ class AnimationSet:
             self._animations["idle"]["image"].h
             // self._animations["idle"]["rows"]
         )
-        foot_offset = 15 * draw_height / cell_height
+        foot_offset = (
+            _IDLE_FOOT_OFFSET_PIXELS * draw_height / cell_height
+        )
         return ground_y + draw_height / 2 - foot_offset
 
     def draw(
