@@ -198,6 +198,14 @@ def _resolve_player_collision(previous_positions):
         )
 
 
+def _vertical_overlap(rect1, rect2):
+    """Check if two rectangles overlap vertically."""
+    return (
+        rect1["top"] > rect2["bottom"]
+        and rect1["bottom"] < rect2["top"]
+    )
+
+
 def _resolve_attacks(current_time):
     player1, player2 = _players
     for attacker, defender in (
@@ -207,10 +215,31 @@ def _resolve_attacks(current_time):
         attack = attacker.attack_hit_window(current_time)
         if attack is None:
             continue
+
         distance = (
             defender.x - attacker.x
         ) * attacker.forward_direction
-        if 0 <= distance <= attack.range:
+        if not 0 <= distance <= attack.range:
+            continue
+
+        # Get hitboxes from attacker and hurtboxes from defender
+        hitboxes = attacker.get_hitboxes(current_time)
+        hurtboxes = defender.get_hurtboxes(current_time)
+
+        if not hitboxes or not hurtboxes:
+            continue
+
+        # Check if any hitbox overlaps with any hurtbox
+        hit_occurred = False
+        for hitbox in hitboxes:
+            for hurtbox in hurtboxes:
+                if _vertical_overlap(hitbox, hurtbox):
+                    hit_occurred = True
+                    break
+            if hit_occurred:
+                break
+
+        if hit_occurred:
             defender.take_damage(attack.damage, current_time)
             attacker.mark_attack_hit()
 

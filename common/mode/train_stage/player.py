@@ -10,6 +10,7 @@ from mode.train_stage.combat import (
 _PLAYER_HEIGHT = 400
 _PLAYER_MOVE_SPEED = 240
 _PLAYER_X_MIN = 150
+_HIT_FLASH_DURATION = 0.15  # seconds
 
 
 class Player:
@@ -53,6 +54,203 @@ class Player:
         self.attack_started_at = None
         self._attack_hit = False
         self.health = MAX_HEALTH
+        self._hit_flash_timer = 0.0
+
+    def get_current_animation_and_frame(self, current_time):
+        """Get the current animation name and frame index."""
+        if self.character != "superman" or self.animations is None:
+            return None, None
+
+        if self.health <= 0:
+            return "idle", None
+        elif self.attack_type is not None:
+            animation_name = ATTACKS[self.attack_type].animation_name
+            if self.animations.has_animation(animation_name):
+                frame_index = self.animations.frame_index(
+                    animation_name,
+                    self.attack_started_at,
+                    current_time,
+                    hold_last_frame=True,
+                )
+                return animation_name, frame_index
+            else:
+                return "idle", None
+        elif self.is_guarding():
+            animation_name = "guard"
+            if self.animations.has_animation(animation_name):
+                frame_index = self.animations.frame_index(
+                    animation_name,
+                    self.guard_started_at,
+                    current_time,
+                    hold_last_frame=True,
+                )
+                return animation_name, frame_index
+            else:
+                return "idle", None
+        elif self.animations.is_jump_active(
+            self.jump_started_at, current_time
+        ):
+            animation_name = "jump"
+            frame_index = self.animations.jump_frame_index(
+                self.jump_started_at, current_time
+            )
+            return animation_name, frame_index
+        elif self.crouch_key in self.pressed_keys:
+            animation_name = "crouch"
+            frame_index = self.animations.frame_index(
+                animation_name,
+                self.crouch_started_at,
+                current_time,
+                hold_last_frame=True,
+            )
+            return animation_name, frame_index
+        elif self.forward_key in self.pressed_keys and (
+            self.backward_key not in self.pressed_keys
+        ):
+            animation_name = "forward"
+            frame_index = self.animations.frame_index(
+                animation_name,
+                0.0,
+                current_time,
+            )
+            return animation_name, frame_index
+        elif self.backward_key in self.pressed_keys and (
+            self.forward_key not in self.pressed_keys
+        ):
+            animation_name = "backward"
+            frame_index = self.animations.frame_index(
+                animation_name,
+                0.0,
+                current_time,
+                reverse=True,
+            )
+            return animation_name, frame_index
+        else:
+            return "idle", None
+
+    def get_hurtboxes(self, current_time):
+        """Get hurtboxes in world coordinates for the current animation frame."""
+        if self.character != "superman" or self.animations is None:
+            return []
+
+        animation_name, frame_index = self.get_current_animation_and_frame(current_time)
+        if animation_name is None:
+            return []
+        if frame_index is None:
+            frame_index = self.animations.frame_index(
+                animation_name,
+                0.0,
+                current_time,
+            )
+
+        hurtboxes = self.animations.get_hurtboxes(animation_name, frame_index)
+        if not hurtboxes:
+            return []
+
+        # Convert to world coordinates
+        center_y = self.animations.grounded_center_y(
+            self.ground_y,
+            _PLAYER_HEIGHT,
+        ) + self.animations.jump_offset(
+            self.jump_started_at,
+            current_time,
+        )
+
+        # Get cell dimensions for scaling
+        animation = self.animations._animation(animation_name)
+        image = animation["image"]
+        columns = animation["columns"]
+        rows = animation["rows"]
+        cell_width = image.w // columns
+        cell_height = image.h // rows
+
+        scale = _PLAYER_HEIGHT / cell_height
+
+        world_hurtboxes = []
+        for hb in hurtboxes:
+            # hb coordinates are relative to sprite top-left
+            # Convert to center-relative coordinates
+            hb_center_x = hb["x"] + hb["width"] / 2 - cell_width / 2
+            hb_center_y = cell_height / 2 - (hb["y"] + hb["height"] / 2)
+
+            # Scale and translate to world position
+            world_x = self.x + hb_center_x * scale * self.forward_direction
+            world_y = center_y + hb_center_y * scale
+            world_width = hb["width"] * scale
+            world_height = hb["height"] * scale
+
+            world_hurtboxes.append({
+                "left": world_x - world_width / 2,
+                "right": world_x + world_width / 2,
+                "bottom": world_y - world_height / 2,
+                "top": world_y + world_height / 2,
+            })
+
+        return world_hurtboxes
+
+    def get_hitboxes(self, current_time):
+        """Get hitboxes in world coordinates for the current attack animation frame."""
+        if self.character != "superman" or self.animations is None:
+            return []
+
+        if self.attack_type is None or self.attack_started_at is None:
+            return []
+
+        animation_name = ATTACKS[self.attack_type].animation_name
+        if not self.animations.has_animation(animation_name):
+            return []
+
+        frame_index = self.animations.frame_index(
+            animation_name,
+            self.attack_started_at,
+            current_time,
+            hold_last_frame=True,
+        )
+
+        hitboxes = self.animations.get_hitboxes(animation_name, frame_index)
+        if not hitboxes:
+            return []
+
+        # Convert to world coordinates
+        center_y = self.animations.grounded_center_y(
+            self.ground_y,
+            _PLAYER_HEIGHT,
+        ) + self.animations.jump_offset(
+            self.jump_started_at,
+            current_time,
+        )
+
+        # Get cell dimensions for scaling
+        animation = self.animations._animation(animation_name)
+        image = animation["image"]
+        columns = animation["columns"]
+        rows = animation["rows"]
+        cell_width = image.w // columns
+        cell_height = image.h // rows
+
+        scale = _PLAYER_HEIGHT / cell_height
+
+        world_hitboxes = []
+        for hb in hitboxes:
+            # hb coordinates are relative to sprite top-left
+            # Convert to center-relative coordinates
+            hb_center_x = hb["x"] + hb["width"] / 2 - cell_width / 2
+            hb_center_y = cell_height / 2 - (hb["y"] + hb["height"] / 2)
+
+            # Scale and translate to world position
+            world_x = self.x + hb_center_x * scale * self.forward_direction
+            world_y = center_y + hb_center_y * scale
+            world_width = hb["width"] * scale
+            world_height = hb["height"] * scale
+
+            world_hitboxes.append({
+                "left": world_x - world_width / 2,
+                "right": world_x + world_width / 2,
+                "bottom": world_y - world_height / 2,
+                "top": world_y + world_height / 2,
+            })
+
+        return world_hitboxes
 
     def handle_event(self, event, current_time):
         if event.type == SDL_KEYDOWN and event.key in (
@@ -131,25 +329,23 @@ class Player:
     def mark_attack_hit(self):
         self._attack_hit = True
 
-    def is_guarding(self, current_time):
+    def is_guarding(self):
         return (
             self.guard_key is not None
             and self.guard_key in self.pressed_keys
             and self.attack_type is None
             and self.animations is not None
-            and not self.animations.is_jump_active(
-                self.jump_started_at,
-                current_time,
-            )
         )
 
     def take_damage(self, damage, current_time):
         if self.health <= 0:
             return 0
-        if self.is_guarding(current_time):
+        if self.is_guarding():
             damage = max(1, round(damage * GUARD_DAMAGE_MULTIPLIER))
         applied_damage = min(self.health, damage)
         self.health -= applied_damage
+        if applied_damage > 0:
+            self._hit_flash_timer = _HIT_FLASH_DURATION
         if self.health == 0:
             self.pressed_keys.clear()
             self.attack_type = None
@@ -164,6 +360,8 @@ class Player:
             return
         if self.health <= 0:
             return
+        if self._hit_flash_timer > 0:
+            self._hit_flash_timer = max(0.0, self._hit_flash_timer - elapsed_time)
         if (
             self.attack_type is not None
             and self.attack_started_at is not None
@@ -177,7 +375,7 @@ class Player:
             return
         if self.attack_type is not None:
             return
-        if self.is_guarding(current_time):
+        if self.is_guarding():
             return
         if self.crouch_key in self.pressed_keys:
             return
@@ -218,14 +416,7 @@ class Player:
             else:
                 animation_name = "idle"
                 frame_index = None
-        elif self.animations.is_jump_active(
-            self.jump_started_at, current_time
-        ):
-            animation_name = "jump"
-            frame_index = self.animations.jump_frame_index(
-                self.jump_started_at, current_time
-            )
-        elif self.is_guarding(current_time):
+        elif self.is_guarding():
             animation_name = "guard"
             if self.animations.has_animation(animation_name):
                 frame_index = self.animations.frame_index(
@@ -237,6 +428,13 @@ class Player:
             else:
                 animation_name = "idle"
                 frame_index = None
+        elif self.animations.is_jump_active(
+            self.jump_started_at, current_time
+        ):
+            animation_name = "jump"
+            frame_index = self.animations.jump_frame_index(
+                self.jump_started_at, current_time
+            )
         elif self.crouch_key in self.pressed_keys:
             animation_name = "crouch"
             frame_index = self.animations.frame_index(
@@ -272,6 +470,21 @@ class Player:
             animation_name = "idle"
             frame_index = None
 
+        # Calculate hit flash color modulation
+        if self._hit_flash_timer > 0:
+            # Flash between red and white
+            flash_progress = self._hit_flash_timer / _HIT_FLASH_DURATION
+            # Use sine wave for smooth flashing
+            import math
+            flash_intensity = (math.sin(flash_progress * 20) + 1) / 2
+            # Red tint: (255, 100, 100) mixed with white (255, 255, 255)
+            r = int(255 - 155 * flash_intensity)
+            g = int(255 - 155 * flash_intensity)
+            b = int(255 - 155 * flash_intensity)
+            color_mod = (r, g, b)
+        else:
+            color_mod = (255, 255, 255)
+
         self.animations.draw(
             animation_name,
             int(self.x - camera_offset),
@@ -279,4 +492,5 @@ class Player:
             _PLAYER_HEIGHT,
             flip_horizontal=self.flip_horizontal,
             frame_index=frame_index,
+            color_mod=color_mod,
         )

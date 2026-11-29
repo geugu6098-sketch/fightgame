@@ -2,39 +2,73 @@
   "animations": {
     "idle": {
       "image": "superman_idle.png",
-      "columns": 6,
-      "rows": 2
+      "columns": 9,
+      "rows": 1,
+      "hurtboxes": [
+        {"frame": 0, "x": 20, "y": 10, "width": 40, "height": 80}
+      ]
     },
     "walk": {
       "image": "superman_walk.png",
-      "columns": 6,
-      "rows": 2
+      "columns": 9,
+      "rows": 1,
+      "hurtboxes": [
+        {"frame": 0, "x": 20, "y": 10, "width": 40, "height": 80}
+      ]
     },
     "jump": {
       "image": "superman_jump.png",
-      "columns": 6,
-      "rows": 2,
-      "frame_count": 7
+      "columns": 9,
+      "rows": 1,
+      "frame_count": 9,
+      "hurtboxes": [
+        {"frame": 0, "x": 20, "y": 10, "width": 40, "height": 80}
+      ]
     },
     "sit": {
       "image": "superman_sit.png",
-      "columns": 6,
-      "rows": 1
+      "columns": 9,
+      "rows": 1,
+      "hurtboxes": [
+        {"frame": 0, "x": 20, "y": 30, "width": 40, "height": 60}
+      ]
     },
     "guard": {
-      "image": "superman_quard.png",
-      "columns": 6,
-      "rows": 1
+      "image": "superman_guard.png",
+      "columns": 9,
+      "rows": 1,
+      "hurtboxes": [
+        {"frame": 0, "x": 20, "y": 10, "width": 40, "height": 80}
+      ]
     },
     "weak": {
-      "image": "superman_weak_frames.png",
-      "columns": 6,
-      "rows": 1
+      "image": "superman_weak.png",
+      "columns": 9,
+      "rows": 1,
+      "hitboxes": [
+        {"frame": 0, "x": 60, "y": 20, "width": 30, "height": 40},
+        {"frame": 1, "x": 70, "y": 20, "width": 40, "height": 40},
+        {"frame": 2, "x": 80, "y": 20, "width": 50, "height": 40},
+        {"frame": 3, "x": 80, "y": 20, "width": 50, "height": 40},
+        {"frame": 4, "x": 70, "y": 20, "width": 40, "height": 40},
+        {"frame": 5, "x": 60, "y": 20, "width": 30, "height": 40}
+      ],
+      "hurtboxes": [
+        {"frame": 0, "x": 20, "y": 10, "width": 40, "height": 80}
+      ]
     },
     "strong": {
-      "image": "superman_strong_frames.png",
-      "columns": 6,
-      "rows": 1
+      "image": "superman_strong.png",
+      "columns": 9,
+      "rows": 1,
+      "hitboxes": [
+        {"frame": 5, "x": 85, "y": 20, "width": 40, "height": 40},
+        {"frame": 6, "x": 85, "y": 20, "width": 40, "height": 40},
+        {"frame": 7, "x": 85, "y": 20, "width": 40, "height": 40}
+      ],
+      "hurtboxes": [
+        {"frame": 0, "x": 20, "y": 10, "width": 40, "height": 80}
+      ]
     }
   }
 }

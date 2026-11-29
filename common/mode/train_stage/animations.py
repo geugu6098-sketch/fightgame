@@ -1,6 +1,6 @@
 import json
 
-from pico2d import get_time, load_image
+from pico2d import SDL_SetTextureColorMod, get_time, load_image
 
 
 _FRAMES_PER_SECOND = 8
@@ -68,11 +68,39 @@ class AnimationSet:
                 raise RuntimeError(
                     "Superman animation metadata has an invalid frame count."
                 )
+            # Load hitboxes and hurtboxes
+            hitboxes = spec.get("hitboxes", [])
+            hurtboxes = spec.get("hurtboxes", [])
+            # Organize by frame index for quick lookup
+            hitboxes_by_frame = {}
+            for hb in hitboxes:
+                frame = hb["frame"]
+                if frame not in hitboxes_by_frame:
+                    hitboxes_by_frame[frame] = []
+                hitboxes_by_frame[frame].append({
+                    "x": hb["x"],
+                    "y": hb["y"],
+                    "width": hb["width"],
+                    "height": hb["height"],
+                })
+            hurtboxes_by_frame = {}
+            for hb in hurtboxes:
+                frame = hb["frame"]
+                if frame not in hurtboxes_by_frame:
+                    hurtboxes_by_frame[frame] = []
+                hurtboxes_by_frame[frame].append({
+                    "x": hb["x"],
+                    "y": hb["y"],
+                    "width": hb["width"],
+                    "height": hb["height"],
+                })
             animations[name] = {
                 "image": image,
                 "columns": columns,
                 "rows": rows,
                 "frame_count": frame_count,
+                "hitboxes_by_frame": hitboxes_by_frame,
+                "hurtboxes_by_frame": hurtboxes_by_frame,
             }
         return cls(animations)
 
@@ -103,6 +131,18 @@ class AnimationSet:
             frame_count -= 1
             return frame_count - frame
         return frame
+
+    def get_hitboxes(self, animation_name, frame_index):
+        """Get hitboxes for a specific animation frame."""
+        animation = self._animation(animation_name)
+        hitboxes_by_frame = animation.get("hitboxes_by_frame", {})
+        return hitboxes_by_frame.get(frame_index, [])
+
+    def get_hurtboxes(self, animation_name, frame_index):
+        """Get hurtboxes for a specific animation frame."""
+        animation = self._animation(animation_name)
+        hurtboxes_by_frame = animation.get("hurtboxes_by_frame", {})
+        return hurtboxes_by_frame.get(frame_index, hurtboxes_by_frame.get(0, []))
 
     def jump_duration(self):
         return self.frame_count("jump") / _FRAMES_PER_SECOND
@@ -161,6 +201,7 @@ class AnimationSet:
         draw_height,
         flip_horizontal=False,
         frame_index=None,
+        color_mod=(255, 255, 255),
     ):
         animation = self._animation(animation_name)
         if frame_index is None:
@@ -181,27 +222,33 @@ class AnimationSet:
         cell_height = frame_bottom - frame_top
         source_bottom = image.h - frame_bottom
         draw_width = cell_width * draw_height // cell_height
-        if flip_horizontal:
-            image.clip_composite_draw(
-                frame_left,
-                source_bottom,
-                cell_width,
-                cell_height,
-                0,
-                "h",
-                center_x,
-                center_y,
-                draw_width,
-                draw_height,
-            )
-        else:
-            image.clip_draw(
-                frame_left,
-                source_bottom,
-                cell_width,
-                cell_height,
-                center_x,
-                center_y,
-                draw_width,
-                draw_height,
-            )
+        try:
+            if color_mod != (255, 255, 255):
+                SDL_SetTextureColorMod(image.texture, *color_mod)
+            if flip_horizontal:
+                image.clip_composite_draw(
+                    frame_left,
+                    source_bottom,
+                    cell_width,
+                    cell_height,
+                    0,
+                    "h",
+                    center_x,
+                    center_y,
+                    draw_width,
+                    draw_height,
+                )
+            else:
+                image.clip_draw(
+                    frame_left,
+                    source_bottom,
+                    cell_width,
+                    cell_height,
+                    center_x,
+                    center_y,
+                    draw_width,
+                    draw_height,
+                )
+        finally:
+            if color_mod != (255, 255, 255):
+                SDL_SetTextureColorMod(image.texture, 255, 255, 255)
