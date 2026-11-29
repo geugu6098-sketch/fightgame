@@ -41,6 +41,14 @@
         {"frame": 0, "x": 20, "y": 10, "width": 40, "height": 80}
       ]
     },
+    "attacked": {
+      "image": "superman_attacked.png",
+      "columns": 9,
+      "rows": 1,
+      "hurtboxes": [
+        {"frame": 0, "x": 20, "y": 10, "width": 40, "height": 80}
+      ]
+    },
     "weak": {
       "image": "superman_weak.png",
       "columns": 9,

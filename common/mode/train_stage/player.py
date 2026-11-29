@@ -53,6 +53,7 @@ class Player:
         self.attack_type = None
         self.attack_started_at = None
         self._attack_hit = False
+        self.hit_started_at = None
         self.health = MAX_HEALTH
         self._hit_flash_timer = 0.0
 
@@ -63,6 +64,15 @@ class Player:
 
         if self.health <= 0:
             return "idle", None
+        elif self.is_hit_reaction_active(current_time):
+            animation_name = "attacked"
+            frame_index = self.animations.frame_index(
+                animation_name,
+                self.hit_started_at,
+                current_time,
+                hold_last_frame=True,
+            )
+            return animation_name, frame_index
         elif self.attack_type is not None:
             animation_name = ATTACKS[self.attack_type].animation_name
             if self.animations.has_animation(animation_name):
@@ -346,10 +356,16 @@ class Player:
         self.health -= applied_damage
         if applied_damage > 0:
             self._hit_flash_timer = _HIT_FLASH_DURATION
+            if (
+                self.animations is not None
+                and self.animations.has_animation("attacked")
+            ):
+                self.hit_started_at = current_time
         if self.health == 0:
             self.pressed_keys.clear()
             self.attack_type = None
             self.attack_started_at = None
+            self.hit_started_at = None
             self.jump_started_at = None
             self.crouch_started_at = None
             self.guard_started_at = None
@@ -404,6 +420,14 @@ class Player:
         if self.health <= 0:
             animation_name = "idle"
             frame_index = None
+        elif self.is_hit_reaction_active(current_time):
+            animation_name = "attacked"
+            frame_index = self.animations.frame_index(
+                animation_name,
+                self.hit_started_at,
+                current_time,
+                hold_last_frame=True,
+            )
         elif self.attack_type is not None:
             animation_name = ATTACKS[self.attack_type].animation_name
             if self.animations.has_animation(animation_name):
@@ -493,4 +517,14 @@ class Player:
             flip_horizontal=self.flip_horizontal,
             frame_index=frame_index,
             color_mod=color_mod,
+        )
+
+    def is_hit_reaction_active(self, current_time):
+        return (
+            self.hit_started_at is not None
+            and self.animations is not None
+            and self.animations.has_animation("attacked")
+            and 0
+            <= current_time - self.hit_started_at
+            < self.animations.animation_duration("attacked")
         )

@@ -14,6 +14,7 @@ _ANIMATION_ACTIONS = {
     "jump": "jump",
     "crouch": "sit",
     "guard": "guard",
+    "attacked": "attacked",
     "light_attack": "weak",
     "heavy_attack": "strong",
 }
@@ -23,6 +24,7 @@ _ANIMATION_ASSETS = {
     "jump",
     "sit",
     "guard",
+    "attacked",
     "weak",
     "strong",
 }
@@ -110,6 +112,9 @@ class AnimationSet:
     def frame_count(self, animation_name):
         return self._animation(animation_name)["frame_count"]
 
+    def animation_duration(self, animation_name):
+        return self.frame_count(animation_name) / _FRAMES_PER_SECOND
+
     def has_animation(self, animation_name):
         return animation_name in _ANIMATION_ACTIONS
 
@@ -145,7 +150,7 @@ class AnimationSet:
         return hurtboxes_by_frame.get(frame_index, hurtboxes_by_frame.get(0, []))
 
     def jump_duration(self):
-        return self.frame_count("jump") / _FRAMES_PER_SECOND
+        return self.animation_duration("jump")
 
     def is_jump_active(self, started_at, current_time):
         return (
