@@ -1,17 +1,23 @@
 from pico2d import (
-    SDLK_DOWN,
+    SDLK_0,
+    SDLK_1,
+    SDLK_2,
+    SDLK_3,
+    SDLK_8,
+    SDLK_9,
     SDLK_ESCAPE,
-    SDLK_LEFT,
-    SDLK_PERIOD,
-    SDLK_RIGHT,
     SDLK_SEMICOLON,
-    SDLK_UP,
     SDLK_a,
     SDLK_d,
-    SDLK_g,
-    SDLK_SLASH,
+    SDLK_f,
+    SDLK_j,
+    SDLK_k,
+    SDLK_l,
+    SDLK_o,
+    SDLK_p,
     SDLK_q,
     SDLK_s,
+    SDLK_t,
     SDLK_w,
     SDLK_y,
     SDL_KEYDOWN,
@@ -24,6 +30,7 @@ from pico2d import (
 import game_config
 import game_state
 from mode.train_stage.animations import AnimationSet
+from mode.train_stage.combat import SPECIAL_ATTACKS
 from mode.train_stage.hud import HUD
 from mode.train_stage.player import Player
 
@@ -96,25 +103,33 @@ def init():
             animations,
             ground_y,
             _stage_width,
-            light_attack_key=SDLK_g,
-            heavy_attack_key=SDLK_y,
+            light_attack_key=SDLK_f,
+            heavy_attack_key=SDLK_t,
             guard_key=SDLK_q,
+            laser_attack_key=SDLK_1,
+            wind_attack_key=SDLK_2,
+            fly_attack_key=SDLK_3,
+            special_attack_key_labels=("1", "2", "3"),
         ),
         Player(
             characters[1],
             player2_x,
-            SDLK_LEFT,
-            SDLK_RIGHT,
-            SDLK_DOWN,
-            SDLK_UP,
+            SDLK_k,
+            SDLK_SEMICOLON,
+            SDLK_l,
+            SDLK_o,
             -1,
             animations,
             ground_y,
             _stage_width,
             flip_horizontal=True,
-            light_attack_key=SDLK_SEMICOLON,
-            heavy_attack_key=SDLK_PERIOD,
-            guard_key=SDLK_SLASH,
+            light_attack_key=SDLK_j,
+            heavy_attack_key=SDLK_y,
+            guard_key=SDLK_p,
+            laser_attack_key=SDLK_8,
+            wind_attack_key=SDLK_9,
+            fly_attack_key=SDLK_0,
+            special_attack_key_labels=("8", "9", "0"),
         ),
     )
     _hud = HUD()
@@ -150,10 +165,7 @@ def _update_camera(current_time):
     )
     jump_height = max(
         (
-            player.animations.jump_offset(
-                player.jump_started_at,
-                current_time,
-            )
+            player.jump_offset(current_time)
             for player in _players
             if player.animations is not None
         ),
@@ -220,6 +232,34 @@ def _vertical_overlap(rect1, rect2):
     )
 
 
+def _move_fly_attacks(elapsed_time, current_time):
+    profile = SPECIAL_ATTACKS["fly"]
+    for attacker, defender in (
+        (_players[0], _players[1]),
+        (_players[1], _players[0]),
+    ):
+        if (
+            attacker.attack_type != "fly"
+            or attacker.health <= 0
+            or defender.health <= 0
+        ):
+            continue
+        distance = (
+            defender.x - attacker.x
+        ) * attacker.forward_direction
+        travel_distance = max(
+            0.0,
+            distance - _PLAYER_COLLISION_DISTANCE,
+        )
+        movement = min(
+            travel_distance,
+            profile.movement_speed
+            * attacker.speed_multiplier(current_time)
+            * elapsed_time,
+        )
+        attacker.x += attacker.forward_direction * movement
+
+
 def _resolve_attacks(current_time):
     player1, player2 = _players
     for attacker, defender in (
@@ -228,6 +268,25 @@ def _resolve_attacks(current_time):
     ):
         attack = attacker.attack_hit_window(current_time)
         if attack is None:
+            continue
+
+        if attacker.attack_type == "laser":
+            hurtboxes = defender.get_hurtboxes(current_time)
+            beam_y = attacker.laser_beam_y(current_time)
+            laser_hit = attacker.laser_projectile_reached(
+                defender.x,
+                _PLAYER_COLLISION_DISTANCE / 2,
+            ) and any(
+                hurtbox["bottom"] <= beam_y <= hurtbox["top"]
+                for hurtbox in hurtboxes
+            )
+            if laser_hit:
+                defender.take_damage(
+                    attacker.attack_damage(attack.damage, current_time),
+                    current_time,
+                )
+                defender.apply_burn(current_time)
+                attacker.mark_attack_hit()
             continue
 
         distance = (
@@ -254,7 +313,12 @@ def _resolve_attacks(current_time):
                 break
 
         if hit_occurred:
-            defender.take_damage(attack.damage, current_time)
+            defender.take_damage(
+                attacker.attack_damage(attack.damage, current_time),
+                current_time,
+            )
+            if attacker.attack_type == "wind":
+                defender.apply_status("freeze", current_time)
             attacker.mark_attack_hit()
 
 
@@ -311,6 +375,8 @@ def handle_events():
     previous_positions = tuple(player.x for player in _players)
     for player in _players:
         player.update(elapsed_time, current_time)
+        player.update_laser_projectile(current_time)
+    _move_fly_attacks(elapsed_time, current_time)
     _resolve_player_collision(previous_positions)
     _resolve_attacks(current_time)
     _update_match_result(current_time)
@@ -335,7 +401,7 @@ def draw():
             _camera_offset,
             camera_y_offset=_camera_y_offset,
         )
-    _hud.draw(_players)
+    _hud.draw(_players, current_time)
     if _match_result_started_at is not None:
         if current_time - _match_result_started_at < _MATCH_KO_DISPLAY_DURATION:
             text = "{}P K.O.".format(_match_result_loser_number)

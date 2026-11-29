@@ -1,3 +1,5 @@
+import math
+
 import game_config
 import game_state
 import menu_ui
@@ -17,6 +19,12 @@ _NAME_BUTTON_WIDTH = round(160 * game_config.SCREEN_SCALE)
 _NAME_BUTTON_HEIGHT = round(48 * game_config.SCREEN_SCALE)
 _NAME_BUTTON_Y = round(687 * game_config.SCREEN_SCALE)
 _MATCH_RESULT_FONT_SIZE = 72
+_ABILITY_BUTTON_SIZE = round(72 * game_config.SCREEN_SCALE)
+_ABILITY_BUTTON_GAP = round(12 * game_config.SCREEN_SCALE)
+_ABILITY_BUTTON_MARGIN = round(20 * game_config.SCREEN_SCALE)
+_ABILITY_NUMBER_FONT_SIZE = round(26 * game_config.SCREEN_SCALE)
+_ABILITY_DETAIL_FONT_SIZE = round(14 * game_config.SCREEN_SCALE)
+_ABILITY_NAMES = ("laser", "wind", "fly")
 _CHARACTER_LABELS = {"superman": ("슈퍼맨", 60)}
 _DEFAULT_CHARACTER_LABEL = ("상대", 40)
 
@@ -32,8 +40,14 @@ class HUD:
         self._match_result_font = menu_ui.load_ui_font(
             _MATCH_RESULT_FONT_SIZE
         )
+        self._ability_number_font = menu_ui.load_ui_font(
+            _ABILITY_NUMBER_FONT_SIZE
+        )
+        self._ability_detail_font = menu_ui.load_ui_font(
+            _ABILITY_DETAIL_FONT_SIZE
+        )
 
-    def draw(self, players):
+    def draw(self, players, current_time):
         characters = (
             game_state.player1_character,
             game_state.player2_character,
@@ -81,6 +95,54 @@ class HUD:
                 character_name,
                 (255, 255, 255),
             )
+            self._draw_ability_buttons(
+                player,
+                player_number,
+                current_time,
+            )
+
+    def _draw_ability_buttons(self, player, player_number, current_time):
+        size = _ABILITY_BUTTON_SIZE
+        step = size + _ABILITY_BUTTON_GAP
+        center_y = _ABILITY_BUTTON_MARGIN + size // 2
+        for index, attack_name in enumerate(_ABILITY_NAMES):
+            if player_number == 1:
+                center_x = _ABILITY_BUTTON_MARGIN + size // 2 + index * step
+            else:
+                center_x = (
+                    game_config.SCREEN_WIDTH
+                    - _ABILITY_BUTTON_MARGIN
+                    - size // 2
+                    - (len(_ABILITY_NAMES) - 1 - index) * step
+                )
+            self._name_button_image.draw(
+                center_x,
+                center_y,
+                size,
+                size,
+            )
+            self._ability_number_font.draw(
+                center_x - round(9 * game_config.SCREEN_SCALE),
+                center_y,
+                player.special_attack_key_labels[index],
+                (255, 255, 255),
+            )
+
+            cooldown = player.get_special_cooldown_remaining(
+                attack_name,
+                current_time,
+            )
+            if cooldown > 0:
+                displayed_cooldown = math.ceil(cooldown * 10) / 10
+                cooldown_text = "{:.1f}s".format(displayed_cooldown)
+                self._ability_detail_font.draw(
+                    center_x - round(20 * game_config.SCREEN_SCALE),
+                    center_y
+                    + size // 2
+                    + round(10 * game_config.SCREEN_SCALE),
+                    cooldown_text,
+                    (255, 100, 100),
+                )
 
     def _draw_health_bar_depletion(self, center_x, player_number, health):
         x_start, y_start, x_end, y_end = _HEALTH_BAR_FILL_BOUNDS

@@ -9,6 +9,11 @@ _FRAMES_PER_SECOND = 8
 _JUMP_TAKEOFF_FRAME_COUNT = 2
 _JUMP_LANDING_FRAME_COUNT = 1
 _JUMP_HEIGHT = round(180 * game_config.SCREEN_SCALE)
+_LASER_BEAM_SOURCE_X = 90
+_LASER_BEAM_SOURCE_Y = 14
+_LASER_BEAM_SOURCE_WIDTH = 63
+_LASER_BEAM_SOURCE_HEIGHT = 16
+_LASER_PROJECTILE_FIRST_FRAME = 2
 _ANIMATION_ACTIONS = {
     "idle": "idle",
     "forward": "walk",
@@ -18,6 +23,9 @@ _ANIMATION_ACTIONS = {
     "guard": "guard",
     "attacked": "attacked",
     "ko": "ko",
+    "laser": "laser",
+    "wind": "wind",
+    "fly": "fly",
     "light_attack": "weak",
     "heavy_attack": "strong",
 }
@@ -29,6 +37,9 @@ _ANIMATION_ASSETS = {
     "guard",
     "attacked",
     "ko",
+    "laser",
+    "wind",
+    "fly",
     "weak",
     "strong",
 }
@@ -261,3 +272,89 @@ class AnimationSet:
         finally:
             if color_mod != (255, 255, 255):
                 SDL_SetTextureColorMod(image.texture, 255, 255, 255)
+
+    def animation_cell_height(self, animation_name):
+        animation = self._animation(animation_name)
+        return animation["image"].h // animation["rows"]
+
+    def laser_projectile_size(self, draw_height):
+        scale = draw_height / self.animation_cell_height("laser")
+        return (
+            _LASER_BEAM_SOURCE_WIDTH * scale,
+            _LASER_BEAM_SOURCE_HEIGHT * scale,
+        )
+
+    def laser_projectile_offsets(self, draw_height):
+        animation = self._animation("laser")
+        image = animation["image"]
+        cell_width = image.w // animation["columns"]
+        cell_height = image.h // animation["rows"]
+        scale = draw_height / cell_height
+        return (
+            (_LASER_BEAM_SOURCE_X - cell_width / 2) * scale,
+            (
+                cell_height / 2
+                - _LASER_BEAM_SOURCE_Y
+                - _LASER_BEAM_SOURCE_HEIGHT / 2
+            )
+            * scale,
+        )
+
+    def laser_projectile_frame_index(self, elapsed):
+        last_frame = self.frame_count("laser") - 1
+        return min(
+            last_frame,
+            _LASER_PROJECTILE_FIRST_FRAME
+            + int(max(0.0, elapsed) * _FRAMES_PER_SECOND),
+        )
+
+    def draw_laser_projectile(
+        self,
+        frame_index,
+        center_x,
+        center_y,
+        draw_height,
+        beam_width,
+        flip_horizontal=False,
+    ):
+        animation = self._animation("laser")
+        image = animation["image"]
+        columns = animation["columns"]
+        rows = animation["rows"]
+        row = frame_index // columns
+        column = frame_index % columns
+        frame_left = column * image.w // columns
+        frame_top = row * image.h // rows
+        source_left = frame_left + _LASER_BEAM_SOURCE_X
+        source_bottom = (
+            image.h
+            - frame_top
+            - _LASER_BEAM_SOURCE_Y
+            - _LASER_BEAM_SOURCE_HEIGHT
+        )
+        _, beam_height = self.laser_projectile_size(draw_height)
+        draw_width = round(beam_width)
+        if flip_horizontal:
+            image.clip_composite_draw(
+                source_left,
+                source_bottom,
+                _LASER_BEAM_SOURCE_WIDTH,
+                _LASER_BEAM_SOURCE_HEIGHT,
+                0,
+                "h",
+                center_x,
+                center_y,
+                round(draw_width),
+                round(beam_height),
+            )
+        else:
+            image.clip_draw(
+                source_left,
+                source_bottom,
+                _LASER_BEAM_SOURCE_WIDTH,
+                _LASER_BEAM_SOURCE_HEIGHT,
+                center_x,
+                center_y,
+                round(draw_width),
+                round(beam_height),
+            )

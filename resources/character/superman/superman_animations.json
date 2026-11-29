@@ -54,6 +54,50 @@
       "columns": 9,
       "rows": 1
     },
+    "laser": {
+      "image": "superman_laser.png",
+      "columns": 9,
+      "rows": 1,
+      "hurtboxes": [
+        {"frame": 0, "x": 20, "y": 10, "width": 40, "height": 80}
+      ]
+    },
+    "wind": {
+      "image": "superman_wind.png",
+      "columns": 9,
+      "rows": 1,
+      "hitboxes": [
+        {"frame": 1, "x": 50, "y": 35, "width": 80, "height": 45},
+        {"frame": 2, "x": 50, "y": 35, "width": 80, "height": 45},
+        {"frame": 3, "x": 50, "y": 35, "width": 80, "height": 45},
+        {"frame": 4, "x": 50, "y": 35, "width": 80, "height": 45},
+        {"frame": 5, "x": 50, "y": 35, "width": 80, "height": 45},
+        {"frame": 6, "x": 50, "y": 35, "width": 80, "height": 45},
+        {"frame": 7, "x": 50, "y": 35, "width": 80, "height": 45},
+        {"frame": 8, "x": 50, "y": 35, "width": 80, "height": 45}
+      ],
+      "hurtboxes": [
+        {"frame": 0, "x": 20, "y": 10, "width": 40, "height": 80}
+      ]
+    },
+    "fly": {
+      "image": "superman_fly.png",
+      "columns": 9,
+      "rows": 1,
+      "hitboxes": [
+        {"frame": 1, "x": 25, "y": 20, "width": 100, "height": 80},
+        {"frame": 2, "x": 25, "y": 20, "width": 100, "height": 80},
+        {"frame": 3, "x": 25, "y": 20, "width": 100, "height": 80},
+        {"frame": 4, "x": 25, "y": 20, "width": 100, "height": 80},
+        {"frame": 5, "x": 25, "y": 20, "width": 100, "height": 80},
+        {"frame": 6, "x": 25, "y": 20, "width": 100, "height": 80},
+        {"frame": 7, "x": 25, "y": 20, "width": 100, "height": 80},
+        {"frame": 8, "x": 25, "y": 20, "width": 100, "height": 80}
+      ],
+      "hurtboxes": [
+        {"frame": 0, "x": 20, "y": 10, "width": 40, "height": 80}
+      ]
+    },
     "weak": {
       "image": "superman_weak.png",
       "columns": 9,
