@@ -23,20 +23,26 @@ _first_character_button_hovered = False
 _player1_button_index = None
 _player2_button_index = None
 
-_character_button_positions = (
-    (380, 460),
-    (640, 460),
-    (900, 460),
-    (380, 245),
-    (640, 245),
-    (900, 245),
+_character_button_positions = tuple(
+    (
+        round(x * game_config.SCREEN_SCALE),
+        round(y * game_config.SCREEN_SCALE),
+    )
+    for x, y in (
+        (380, 460),
+        (640, 460),
+        (900, 460),
+        (380, 245),
+        (640, 245),
+        (900, 245),
+    )
 )
-_character_button_size = 200
-_superman_logo_size = 150
-_player_marker_size = 64
-_decision_button_width = 240
-_decision_button_height = 72
-_decision_button_margin = 12
+_character_button_size = round(200 * game_config.SCREEN_SCALE)
+_superman_logo_size = round(150 * game_config.SCREEN_SCALE)
+_player_marker_size = round(64 * game_config.SCREEN_SCALE)
+_decision_button_width = round(240 * game_config.SCREEN_SCALE)
+_decision_button_height = round(72 * game_config.SCREEN_SCALE)
+_decision_button_margin = round(12 * game_config.SCREEN_SCALE)
 _decision_button_center = (
     game_config.SCREEN_WIDTH
     - _decision_button_margin
@@ -214,7 +220,7 @@ def draw():
         _decision_button_height,
     )
     _exit_button_font.draw(
-        decision_x - 20,
+        decision_x - round(20 * game_config.SCREEN_SCALE),
         decision_y,
         "결정",
         (255, 255, 255),

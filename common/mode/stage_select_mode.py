@@ -20,22 +20,28 @@ _exit_button_font = None
 _first_stage_button_hovered = False
 _selected_stage_index = None
 
-_stage_button_positions = (
-    (230, 470),
-    (640, 470),
-    (1050, 470),
-    (230, 250),
-    (640, 250),
-    (1050, 250),
+_stage_button_positions = tuple(
+    (
+        round(x * game_config.SCREEN_SCALE),
+        round(y * game_config.SCREEN_SCALE),
+    )
+    for x, y in (
+        (230, 470),
+        (640, 470),
+        (1050, 470),
+        (230, 250),
+        (640, 250),
+        (1050, 250),
+    )
 )
-_stage_button_width = 300
-_stage_button_height = 169
-_stage_selection_frame_width = 320
-_stage_selection_frame_height = 180
-_stage_preview_width = 250
-_decision_button_width = 240
-_decision_button_height = 72
-_decision_button_margin = 12
+_stage_button_width = round(300 * game_config.SCREEN_SCALE)
+_stage_button_height = round(169 * game_config.SCREEN_SCALE)
+_stage_selection_frame_width = round(320 * game_config.SCREEN_SCALE)
+_stage_selection_frame_height = round(180 * game_config.SCREEN_SCALE)
+_stage_preview_width = round(250 * game_config.SCREEN_SCALE)
+_decision_button_width = round(240 * game_config.SCREEN_SCALE)
+_decision_button_height = round(72 * game_config.SCREEN_SCALE)
+_decision_button_margin = round(12 * game_config.SCREEN_SCALE)
 _decision_button_center = (
     game_config.SCREEN_WIDTH
     - _decision_button_margin
@@ -188,7 +194,7 @@ def draw():
         _decision_button_height,
     )
     _exit_button_font.draw(
-        decision_x - 20,
+        decision_x - round(20 * game_config.SCREEN_SCALE),
         decision_y,
         "결정",
         (255, 255, 255),

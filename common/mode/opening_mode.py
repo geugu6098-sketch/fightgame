@@ -23,7 +23,10 @@ def init():
     image_path = game_config.RESOURCE_DIR / "screen" / "opening.png"
     _opening_image = load_image(str(image_path))
     font_path = Path(os.environ["WINDIR"]) / "Fonts" / "arial.ttf"
-    _prompt_font = load_font(str(font_path), 28)
+    _prompt_font = load_font(
+        str(font_path),
+        round(28 * game_config.SCREEN_SCALE),
+    )
 
 
 def finish():
@@ -52,4 +55,9 @@ def draw():
         game_config.SCREEN_WIDTH,
         game_config.SCREEN_HEIGHT,
     )
-    _prompt_font.draw(511, 342, "Press the Space bar", (255, 255, 255))
+    _prompt_font.draw(
+        round(511 * game_config.SCREEN_SCALE),
+        round(342 * game_config.SCREEN_SCALE),
+        "Press the Space bar",
+        (255, 255, 255),
+    )

@@ -5,17 +5,18 @@ from mode.train_stage.combat import MAX_HEALTH
 from pico2d import draw_rectangle, load_image
 
 
-_HEALTH_BAR_WIDTH = 560
-_HEALTH_BAR_HEIGHT = 187
-_HEALTH_BAR_Y = 595
+_HEALTH_BAR_WIDTH = round(560 * game_config.SCREEN_SCALE)
+_HEALTH_BAR_HEIGHT = round(187 * game_config.SCREEN_SCALE)
+_HEALTH_BAR_Y = round(595 * game_config.SCREEN_SCALE)
 _HEALTH_BAR_PLAYERS = (
-    (350, 1, False),
-    (930, 2, True),
+    (round(350 * game_config.SCREEN_SCALE), 1, False),
+    (round(930 * game_config.SCREEN_SCALE), 2, True),
 )
 _HEALTH_BAR_FILL_BOUNDS = (141, 313, 2034, 371)
-_NAME_BUTTON_WIDTH = 160
-_NAME_BUTTON_HEIGHT = 48
-_NAME_BUTTON_Y = 687
+_NAME_BUTTON_WIDTH = round(160 * game_config.SCREEN_SCALE)
+_NAME_BUTTON_HEIGHT = round(48 * game_config.SCREEN_SCALE)
+_NAME_BUTTON_Y = round(687 * game_config.SCREEN_SCALE)
+_MATCH_RESULT_FONT_SIZE = 72
 _CHARACTER_LABELS = {"superman": ("슈퍼맨", 60)}
 _DEFAULT_CHARACTER_LABEL = ("상대", 40)
 
@@ -28,6 +29,9 @@ class HUD:
             self._name_button_image,
             self._name_button_font,
         ) = menu_ui.load_exit_button_assets()
+        self._match_result_font = menu_ui.load_ui_font(
+            _MATCH_RESULT_FONT_SIZE
+        )
 
     def draw(self, players):
         characters = (
@@ -70,7 +74,9 @@ class HUD:
                 _NAME_BUTTON_HEIGHT,
             )
             self._name_button_font.draw(
-                center_x - label_width // 2,
+                center_x - round(
+                    label_width * game_config.SCREEN_SCALE
+                ) // 2,
                 _NAME_BUTTON_Y,
                 character_name,
                 (255, 255, 255),
@@ -110,3 +116,15 @@ class HUD:
                 b=36,
                 filled=True,
             )
+
+    def draw_match_result(self, text, is_ko):
+        center_x = game_config.SCREEN_WIDTH // 2
+        center_y = game_config.SCREEN_HEIGHT // 2
+        text_width = 350 if is_ko else 310
+        text_color = (255, 75, 75) if is_ko else (255, 220, 70)
+        self._match_result_font.draw(
+            center_x - text_width // 2,
+            center_y,
+            text,
+            text_color,
+        )

@@ -2,11 +2,13 @@ import json
 
 from pico2d import SDL_SetTextureColorMod, get_time, load_image
 
+import game_config
+
 
 _FRAMES_PER_SECOND = 8
 _JUMP_TAKEOFF_FRAME_COUNT = 2
 _JUMP_LANDING_FRAME_COUNT = 1
-_JUMP_HEIGHT = 180
+_JUMP_HEIGHT = round(180 * game_config.SCREEN_SCALE)
 _ANIMATION_ACTIONS = {
     "idle": "idle",
     "forward": "walk",
@@ -15,6 +17,7 @@ _ANIMATION_ACTIONS = {
     "crouch": "sit",
     "guard": "guard",
     "attacked": "attacked",
+    "ko": "ko",
     "light_attack": "weak",
     "heavy_attack": "strong",
 }
@@ -25,6 +28,7 @@ _ANIMATION_ASSETS = {
     "sit",
     "guard",
     "attacked",
+    "ko",
     "weak",
     "strong",
 }

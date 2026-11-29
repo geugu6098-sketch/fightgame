@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+import game_config
+
 
 MAX_HEALTH = 1000
 GUARD_DAMAGE_MULTIPLIER = 0.5
@@ -23,7 +25,7 @@ ATTACKS = {
     "light": AttackProfile(
         "light_attack",
         damage=50,
-        range=150,
+        range=round(150 * game_config.SCREEN_SCALE),
         startup=0.125,
         active=0.625,
         recovery=0.375,
@@ -31,7 +33,7 @@ ATTACKS = {
     "heavy": AttackProfile(
         "heavy_attack",
         damage=80,
-        range=240,
+        range=round(240 * game_config.SCREEN_SCALE),
         startup=0.625,
         active=0.125,
         recovery=0.375,

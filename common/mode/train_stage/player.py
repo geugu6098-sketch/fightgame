@@ -1,5 +1,6 @@
 from pico2d import SDL_KEYDOWN, SDL_KEYUP
 
+import game_config
 from mode.train_stage.combat import (
     ATTACKS,
     GUARD_DAMAGE_MULTIPLIER,
@@ -7,9 +8,9 @@ from mode.train_stage.combat import (
 )
 
 
-_PLAYER_HEIGHT = 400
-_PLAYER_MOVE_SPEED = 240
-_PLAYER_X_MIN = 150
+_PLAYER_HEIGHT = round(400 * game_config.SCREEN_SCALE)
+_PLAYER_MOVE_SPEED = round(240 * game_config.SCREEN_SCALE)
+_PLAYER_X_MIN = round(150 * game_config.SCREEN_SCALE)
 _HIT_FLASH_DURATION = 0.15  # seconds
 
 
@@ -54,6 +55,7 @@ class Player:
         self.attack_started_at = None
         self._attack_hit = False
         self.hit_started_at = None
+        self.ko_started_at = None
         self.health = MAX_HEALTH
         self._hit_flash_timer = 0.0
 
@@ -63,6 +65,19 @@ class Player:
             return None, None
 
         if self.health <= 0:
+            if (
+                self.ko_started_at is not None
+                and self.animations.has_animation("ko")
+            ):
+                return (
+                    "ko",
+                    self.animations.frame_index(
+                        "ko",
+                        self.ko_started_at,
+                        current_time,
+                        hold_last_frame=True,
+                    ),
+                )
             return "idle", None
         elif self.is_hit_reaction_active(current_time):
             animation_name = "attacked"
@@ -362,6 +377,7 @@ class Player:
             ):
                 self.hit_started_at = current_time
         if self.health == 0:
+            self.ko_started_at = current_time
             self.pressed_keys.clear()
             self.attack_type = None
             self.attack_started_at = None
@@ -369,6 +385,7 @@ class Player:
             self.jump_started_at = None
             self.crouch_started_at = None
             self.guard_started_at = None
+            self._hit_flash_timer = 0.0
         return applied_damage
 
     def update(self, elapsed_time, current_time):
@@ -418,8 +435,20 @@ class Player:
             current_time,
         ) - camera_y_offset
         if self.health <= 0:
-            animation_name = "idle"
-            frame_index = None
+            if (
+                self.ko_started_at is not None
+                and self.animations.has_animation("ko")
+            ):
+                animation_name = "ko"
+                frame_index = self.animations.frame_index(
+                    animation_name,
+                    self.ko_started_at,
+                    current_time,
+                    hold_last_frame=True,
+                )
+            else:
+                animation_name = "idle"
+                frame_index = None
         elif self.is_hit_reaction_active(current_time):
             animation_name = "attacked"
             frame_index = self.animations.frame_index(

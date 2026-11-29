@@ -6,38 +6,41 @@ from pico2d import SDL_BUTTON_LEFT, SDL_MOUSEBUTTONDOWN, load_font, load_image
 import game_config
 
 
-_BUTTON_WIDTH = 420
-_BUTTON_HEIGHT = 126
-_BUTTON_CENTER_X = 850
-_BUTTON_VERTICAL_SPACING = 142
-_FONT_SIZE = 28
-_EXIT_BUTTON_WIDTH = 240
-_EXIT_BUTTON_HEIGHT = 72
-_EXIT_BUTTON_MARGIN = 12
+_BUTTON_WIDTH = round(420 * game_config.SCREEN_SCALE)
+_BUTTON_HEIGHT = round(126 * game_config.SCREEN_SCALE)
+_BUTTON_CENTER_X = round(850 * game_config.SCREEN_SCALE)
+_BUTTON_VERTICAL_SPACING = round(142 * game_config.SCREEN_SCALE)
+_FONT_SIZE = round(28 * game_config.SCREEN_SCALE)
+_EXIT_BUTTON_WIDTH = round(240 * game_config.SCREEN_SCALE)
+_EXIT_BUTTON_HEIGHT = round(72 * game_config.SCREEN_SCALE)
+_EXIT_BUTTON_MARGIN = round(12 * game_config.SCREEN_SCALE)
 _EXIT_BUTTON_CENTER_X = _EXIT_BUTTON_MARGIN + _EXIT_BUTTON_WIDTH // 2
 _EXIT_BUTTON_CENTER_Y = (
     game_config.SCREEN_HEIGHT - _EXIT_BUTTON_MARGIN - _EXIT_BUTTON_HEIGHT // 2
 )
-_EXIT_FONT_SIZE = 20
-_HOVER_BUTTON_TOP_MARGIN = 12
+_EXIT_FONT_SIZE = round(20 * game_config.SCREEN_SCALE)
+_HOVER_BUTTON_TOP_MARGIN = round(12 * game_config.SCREEN_SCALE)
+
+
+def load_ui_font(size):
+    font_path = Path(os.environ["WINDIR"]) / "Fonts" / "malgunbd.ttf"
+    return load_font(str(font_path), size)
 
 
 def load_assets():
     screen_path = game_config.RESOURCE_DIR / "screen"
-    font_path = Path(os.environ["WINDIR"]) / "Fonts" / "malgunbd.ttf"
     return (
         load_image(str(screen_path / "mod_select.png")),
         load_image(str(screen_path / "button.png")),
-        load_font(str(font_path), _FONT_SIZE),
+        load_ui_font(_FONT_SIZE),
     )
 
 
 def load_exit_button_assets():
     screen_path = game_config.RESOURCE_DIR / "screen"
-    font_path = Path(os.environ["WINDIR"]) / "Fonts" / "malgunbd.ttf"
     return (
         load_image(str(screen_path / "button.png")),
-        load_font(str(font_path), _EXIT_FONT_SIZE),
+        load_ui_font(_EXIT_FONT_SIZE),
     )
 
 
@@ -60,7 +63,8 @@ def draw(background_image, button_image, button_font, menu_items):
             _BUTTON_HEIGHT,
         )
         button_font.draw(
-            _BUTTON_CENTER_X - label_width // 2,
+            _BUTTON_CENTER_X
+            - round(label_width * game_config.SCREEN_SCALE) // 2,
             button_y,
             label,
             (255, 255, 255),
@@ -75,7 +79,8 @@ def draw_exit_button(button_image, button_font):
         _EXIT_BUTTON_HEIGHT,
     )
     button_font.draw(
-        _EXIT_BUTTON_CENTER_X - 30,
+        _EXIT_BUTTON_CENTER_X
+        - round(30 * game_config.SCREEN_SCALE),
         _EXIT_BUTTON_CENTER_Y,
         "나가기",
         (255, 255, 255),
@@ -101,7 +106,8 @@ def draw_hover_button(
         _EXIT_BUTTON_HEIGHT,
     )
     button_font.draw(
-        hover_button_x - label_width // 2,
+        hover_button_x
+        - round(label_width * game_config.SCREEN_SCALE) // 2,
         hover_button_y,
         label,
         (255, 255, 255),

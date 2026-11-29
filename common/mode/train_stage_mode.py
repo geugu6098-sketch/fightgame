@@ -34,11 +34,15 @@ _hud = None
 _stage_width = 0.0
 _camera_offset = 0.0
 _camera_y_offset = 0.0
+_match_result_started_at = None
+_match_result_loser_number = None
+_match_result_winner_number = None
 _last_update_time = 0.0
-_PLAYER_START_X = 180
-_PLAYER_COLLISION_DISTANCE = 120
-_PLAYER_CAMERA_MARGIN = 130
+_PLAYER_START_X = round(180 * game_config.SCREEN_SCALE)
+_PLAYER_COLLISION_DISTANCE = round(120 * game_config.SCREEN_SCALE)
+_PLAYER_CAMERA_MARGIN = round(130 * game_config.SCREEN_SCALE)
 _CAMERA_JUMP_FOLLOW_RATIO = 0.5
+_MATCH_KO_DISPLAY_DURATION = 3.0
 _MAX_PLAYER_DISTANCE = (
     game_config.SCREEN_WIDTH - 2 * _PLAYER_CAMERA_MARGIN
 )
@@ -50,6 +54,11 @@ def init():
     global _stage_image, _players, _hud
     global _stage_width, _camera_offset, _camera_y_offset
     global _last_update_time
+    global _match_result_started_at, _match_result_loser_number
+    global _match_result_winner_number
+    _match_result_started_at = None
+    _match_result_loser_number = None
+    _match_result_winner_number = None
     stage_path = game_config.RESOURCE_DIR / "stage" / "train_stage.png"
     _stage_image = load_image(str(stage_path))
     stage_scale = game_config.SCREEN_HEIGHT / _stage_image.h
@@ -115,12 +124,17 @@ def init():
 def finish():
     global _stage_image, _players, _hud, _stage_width, _camera_offset
     global _camera_y_offset
+    global _match_result_started_at, _match_result_loser_number
+    global _match_result_winner_number
     _stage_image = None
     _players = None
     _hud = None
     _stage_width = 0.0
     _camera_offset = 0.0
     _camera_y_offset = 0.0
+    _match_result_started_at = None
+    _match_result_loser_number = None
+    _match_result_winner_number = None
 
 
 def _update_camera(current_time):
@@ -244,6 +258,19 @@ def _resolve_attacks(current_time):
             attacker.mark_attack_hit()
 
 
+def _update_match_result(current_time):
+    global _match_result_started_at, _match_result_loser_number
+    global _match_result_winner_number
+    if _match_result_started_at is not None:
+        return
+    for index, player in enumerate(_players):
+        if player.health <= 0:
+            _match_result_started_at = current_time
+            _match_result_loser_number = index + 1
+            _match_result_winner_number = 2 - index
+            return
+
+
 def _resolve_camera_distance(previous_positions):
     player1, player2 = _players
     if player2.x - player1.x <= _MAX_PLAYER_DISTANCE:
@@ -269,9 +296,14 @@ def handle_events():
             return "quit"
         if event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE:
             return "stage_select"
+        if _match_result_started_at is not None:
+            continue
         event_time = get_time()
         for player in _players:
             player.handle_event(event, event_time)
+
+    if _match_result_started_at is not None:
+        return None
 
     current_time = get_time()
     elapsed_time = max(0.0, current_time - _last_update_time)
@@ -281,6 +313,7 @@ def handle_events():
         player.update(elapsed_time, current_time)
     _resolve_player_collision(previous_positions)
     _resolve_attacks(current_time)
+    _update_match_result(current_time)
     _resolve_camera_distance(previous_positions)
     _update_camera(current_time)
     return None
@@ -303,3 +336,11 @@ def draw():
             camera_y_offset=_camera_y_offset,
         )
     _hud.draw(_players)
+    if _match_result_started_at is not None:
+        if current_time - _match_result_started_at < _MATCH_KO_DISPLAY_DURATION:
+            text = "{}P K.O.".format(_match_result_loser_number)
+            is_ko = True
+        else:
+            text = "{}P WIN".format(_match_result_winner_number)
+            is_ko = False
+        _hud.draw_match_result(text, is_ko)
