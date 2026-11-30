@@ -1,9 +1,22 @@
 import json
-import math
 
-from pico2d import SDL_SetTextureColorMod, draw_line, get_time, load_image
+from pico2d import SDL_SetTextureColorMod, get_time, load_image
 
-import game_config
+from mode.train_stage.characters.batman import (
+    ANIMATION_ACTIONS as _BATMAN_ANIMATION_ACTIONS,
+    ANIMATION_FILES as _BATMAN_ANIMATION_FILES,
+    BATMOBILE_FRAME_COUNT as _BATMOBILE_FRAME_COUNT,
+    FRAME_COUNT as _BATMAN_FRAME_COUNT,
+    HURTBOX as _BATMAN_HURTBOX,
+)
+from mode.train_stage.characters.superman import (
+    ANIMATION_ACTIONS as _ANIMATION_ACTIONS,
+    ANIMATION_ASSETS as _ANIMATION_ASSETS,
+)
+from mode.train_stage.effects import (
+    AnimationEffectsMixin,
+    FRAMES_PER_SECOND as _FRAMES_PER_SECOND,
+)
 from mode.train_stage.pixel_collision import load_frame_opaque_runs
 from mode.train_stage.player_parts.constants import (
     _BATMAN_IDLE_FOOT_OFFSET_PIXELS,
@@ -12,7 +25,6 @@ from mode.train_stage.player_parts.constants import (
 )
 
 
-_FRAMES_PER_SECOND = 8
 _JUMP_PREPARATION_FRAME_COUNT = 3
 _JUMP_LANDING_FRAME_COUNT = 2
 _JUMP_PREPARATION_DURATION = 0.2
@@ -33,82 +45,9 @@ _JUMP_DURATION = (
 )
 _JUMP_HEIGHT = _PLAYER_HEIGHT + _JUMP_HEAD_CLEARANCE
 _IDLE_FOOT_OFFSET_PIXELS = 8
-_LASER_BEAM_SOURCE_X = 90
-_LASER_BEAM_SOURCE_Y = 14
-_LASER_BEAM_SOURCE_WIDTH = 63
-_LASER_BEAM_SOURCE_HEIGHT = 16
-_LASER_PROJECTILE_FIRST_FRAME = 2
-_BATMAN_HOOK_MUZZLE_SOURCE_X = 104
-_BATMAN_HOOK_MUZZLE_SOURCE_Y = 38
-_ANIMATION_ASSETS = {
-    "idle",
-    "walk",
-    "jump",
-    "sit",
-    "guard",
-    "attacked",
-    "ko",
-    "laser",
-    "wind",
-    "fly",
-    "weak",
-    "strong",
-}
-_ANIMATION_ACTIONS = {
-    "idle": "idle",
-    "forward": "walk",
-    "backward": "walk",
-    "jump": "jump",
-    "crouch": "sit",
-    "guard": "guard",
-    "attacked": "attacked",
-    "ko": "ko",
-    "laser": "laser",
-    "wind": "wind",
-    "fly": "fly",
-    "light_attack": "weak",
-    "heavy_attack": "strong",
-}
-_BATMAN_ANIMATION_FILES = {
-    "idle": "batman_idle.png",
-    "walk": "batman_walk.png",
-    "back": "batman_back.png",
-    "jump": "batman_jump.png",
-    "sit": "batman_sit.png",
-    "guard": "batman_guard.png",
-    "attacked": "batman_attacked.png",
-    "ko": "batman_ko.png",
-    "weak": "batman_weak.png",
-    "strong": "batman_strong.png",
-    "batring": "batman_batring.png",
-    "hook": "batman_hook.png",
-}
-_BATMAN_ANIMATION_ACTIONS = {
-    "idle": "idle",
-    "forward": "walk",
-    "backward": "back",
-    "jump": "jump",
-    "crouch": "sit",
-    "guard": "guard",
-    "attacked": "attacked",
-    "ko": "ko",
-    "light_attack": "weak",
-    "heavy_attack": "strong",
-    "batring": "batring",
-    "hook": "hook",
-    "batmobile": "idle",
-}
-_BATMAN_FRAME_COUNT = 9
-_BATMOBILE_FRAME_COUNT = 9
-_BATMAN_HURTBOX = {
-    "x": 34,
-    "y": 12,
-    "width": 60,
-    "height": 110,
-}
 
 
-class AnimationSet:
+class AnimationSet(AnimationEffectsMixin):
     def __init__(
         self,
         animations,
@@ -449,290 +388,3 @@ class AnimationSet:
         finally:
             if color_mod != (255, 255, 255):
                 SDL_SetTextureColorMod(image.texture, 255, 255, 255)
-
-    def draw_batmobile(
-        self,
-        frame_index,
-        center_x,
-        center_y,
-        draw_width,
-        draw_height,
-        flip_horizontal=False,
-    ):
-        image = self._auxiliary_images["batmobile"]
-        cell_width = image.w // _BATMOBILE_FRAME_COUNT
-        cell_height = image.h
-        frame_left = frame_index % _BATMOBILE_FRAME_COUNT * cell_width
-        source_bottom = image.h - cell_height
-        if flip_horizontal:
-            image.clip_composite_draw(
-                frame_left,
-                source_bottom,
-                cell_width,
-                cell_height,
-                0,
-                "h",
-                center_x,
-                center_y,
-                draw_width,
-                draw_height,
-            )
-        else:
-            image.clip_draw(
-                frame_left,
-                source_bottom,
-                cell_width,
-                cell_height,
-                center_x,
-                center_y,
-                draw_width,
-                draw_height,
-            )
-
-    def draw_batring_projectile(
-        self,
-        center_x,
-        center_y,
-        elapsed,
-        trail_start_x=None,
-        zoom=1.0,
-    ):
-        scale = game_config.SCREEN_SCALE * zoom
-        half_width = 32 * scale
-        half_height = 20 * scale
-        rotation = elapsed * 18
-        cosine = math.cos(rotation)
-        sine = math.sin(rotation)
-        shape = (
-            (-1.0, 0.0),
-            (-0.55, 0.12),
-            (-0.36, 0.55),
-            (-0.08, 0.2),
-            (0.0, 0.38),
-            (0.08, 0.2),
-            (0.36, 0.55),
-            (0.55, 0.12),
-            (1.0, 0.0),
-            (0.55, -0.12),
-            (0.36, -0.55),
-            (0.08, -0.2),
-            (0.0, -0.38),
-            (-0.08, -0.2),
-            (-0.36, -0.55),
-            (-0.55, -0.12),
-        )
-        points = []
-        for x, y in shape:
-            x *= half_width
-            y *= half_height
-            points.append((
-                center_x + x * cosine - y * sine,
-                center_y + x * sine + y * cosine,
-            ))
-        if trail_start_x is not None:
-            for offset in (-2, -1, 0, 1, 2):
-                trail_color = (
-                    (255, 255, 255)
-                    if offset == 0
-                    else (170, 182, 198)
-                )
-                draw_line(
-                    trail_start_x,
-                    center_y + offset * scale,
-                    center_x,
-                    center_y + offset * scale,
-                    *trail_color,
-                )
-        min_y = math.ceil(min(point[1] for point in points))
-        max_y = math.floor(max(point[1] for point in points))
-        for scan_y in range(min_y, max_y + 1):
-            intersections = []
-            for index, (x1, y1) in enumerate(points):
-                x2, y2 = points[(index + 1) % len(points)]
-                if (y1 <= scan_y < y2) or (y2 <= scan_y < y1):
-                    intersections.append(
-                        x1 + (scan_y - y1) * (x2 - x1) / (y2 - y1)
-                    )
-            intersections.sort()
-            for index in range(0, len(intersections) - 1, 2):
-                draw_line(
-                    intersections[index],
-                    scan_y,
-                    intersections[index + 1],
-                    scan_y,
-                    8,
-                    10,
-                    14,
-                )
-        for index, start in enumerate(points):
-            end = points[(index + 1) % len(points)]
-            draw_line(
-                start[0],
-                start[1],
-                end[0],
-                end[1],
-                8,
-                10,
-                14,
-            )
-            draw_line(
-                start[0],
-                start[1] + 1,
-                end[0],
-                end[1] + 1,
-                235,
-                240,
-                248,
-            )
-        draw_line(
-            center_x - 4 * game_config.SCREEN_SCALE,
-            center_y,
-            center_x + 4 * game_config.SCREEN_SCALE,
-            center_y,
-            255,
-            220,
-            230,
-        )
-
-    def draw_hook_projectile(
-        self,
-        origin_x,
-        origin_y,
-        tip_x,
-        direction,
-        scale,
-    ):
-        cable_colors = ((18, 27, 40), (54, 70, 88), (92, 108, 124))
-        for offset, color in zip((-1, 0, 1), cable_colors):
-            cable_y = origin_y + offset * scale
-            draw_line(
-                origin_x,
-                cable_y,
-                tip_x,
-                cable_y,
-                *color,
-            )
-
-        hook_points = (
-            (tip_x - direction * 5 * scale, origin_y + scale),
-            (tip_x + direction * 2 * scale, origin_y + scale),
-            (tip_x + direction * 5 * scale, origin_y - 2 * scale),
-            (tip_x + direction * 5 * scale, origin_y - 7 * scale),
-            (tip_x + direction * 2 * scale, origin_y - 10 * scale),
-            (tip_x - direction * 2 * scale, origin_y - 9 * scale),
-            (tip_x - direction * 4 * scale, origin_y - 6 * scale),
-        )
-        for start, end in zip(hook_points, hook_points[1:]):
-            draw_line(
-                start[0],
-                start[1],
-                end[0],
-                end[1],
-                18,
-                27,
-                40,
-            )
-        for start, end in zip(hook_points[1:5], hook_points[2:6]):
-            draw_line(
-                start[0],
-                start[1] + scale,
-                end[0],
-                end[1] + scale,
-                104,
-                121,
-                138,
-            )
-
-    def hook_muzzle_offset(self, draw_height, direction):
-        scale = draw_height / self.animation_cell_height("hook")
-        center = self.animation_cell_height("hook") / 2
-        return (
-            (_BATMAN_HOOK_MUZZLE_SOURCE_X - center) * scale * direction,
-            (center - _BATMAN_HOOK_MUZZLE_SOURCE_Y) * scale,
-        )
-
-    def animation_cell_height(self, animation_name):
-        animation = self._animation(animation_name)
-        return animation["image"].h // animation["rows"]
-
-    def laser_projectile_size(self, draw_height):
-        scale = draw_height / self.animation_cell_height("laser")
-        return (
-            _LASER_BEAM_SOURCE_WIDTH * scale,
-            _LASER_BEAM_SOURCE_HEIGHT * scale,
-        )
-
-    def laser_projectile_offsets(self, draw_height):
-        animation = self._animation("laser")
-        image = animation["image"]
-        cell_width = image.w // animation["columns"]
-        cell_height = image.h // animation["rows"]
-        scale = draw_height / cell_height
-        return (
-            (_LASER_BEAM_SOURCE_X - cell_width / 2) * scale,
-            (
-                cell_height / 2
-                - _LASER_BEAM_SOURCE_Y
-                - _LASER_BEAM_SOURCE_HEIGHT / 2
-            )
-            * scale,
-        )
-
-    def laser_projectile_frame_index(self, elapsed):
-        last_frame = self.frame_count("laser") - 1
-        return min(
-            last_frame,
-            _LASER_PROJECTILE_FIRST_FRAME
-            + int(max(0.0, elapsed) * _FRAMES_PER_SECOND),
-        )
-
-    def draw_laser_projectile(
-        self,
-        frame_index,
-        center_x,
-        center_y,
-        draw_height,
-        beam_width,
-        flip_horizontal=False,
-    ):
-        animation = self._animation("laser")
-        image = animation["image"]
-        columns = animation["columns"]
-        rows = animation["rows"]
-        row = frame_index // columns
-        column = frame_index % columns
-        frame_left = column * image.w // columns
-        frame_top = row * image.h // rows
-        source_left = frame_left + _LASER_BEAM_SOURCE_X
-        source_bottom = (
-            image.h
-            - frame_top
-            - _LASER_BEAM_SOURCE_Y
-            - _LASER_BEAM_SOURCE_HEIGHT
-        )
-        _, beam_height = self.laser_projectile_size(draw_height)
-        draw_width = round(beam_width)
-        if flip_horizontal:
-            image.clip_composite_draw(
-                source_left,
-                source_bottom,
-                _LASER_BEAM_SOURCE_WIDTH,
-                _LASER_BEAM_SOURCE_HEIGHT,
-                0,
-                "h",
-                center_x,
-                center_y,
-                round(draw_width),
-                round(beam_height),
-            )
-        else:
-            image.clip_draw(
-                source_left,
-                source_bottom,
-                _LASER_BEAM_SOURCE_WIDTH,
-                _LASER_BEAM_SOURCE_HEIGHT,
-                center_x,
-                center_y,
-                round(draw_width),
-                round(beam_height),
-            )

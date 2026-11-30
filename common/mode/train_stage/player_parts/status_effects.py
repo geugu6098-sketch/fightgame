@@ -1,15 +1,21 @@
-from mode.train_stage.combat import (
-    BURN_ATTACK_DAMAGE_MULTIPLIER,
-    BURN_DAMAGE_PER_SECOND,
-    BURN_DURATION,
-    FREEZE_SPEED_MULTIPLIER,
-    GUARD_DAMAGE_MULTIPLIER,
-    STATUS_DURATIONS,
-)
 from mode.train_stage.player_parts.constants import (
     _HIT_FLASH_DURATION,
     _STATUS_COLORS,
 )
+
+
+GUARD_DAMAGE_MULTIPLIER = 0.5
+BURN_DAMAGE_PER_SECOND = 10
+BURN_DURATION = 3.0
+BURN_ATTACK_DAMAGE_MULTIPLIER = 0.75
+FREEZE_SPEED_MULTIPLIER = 0.5
+STATUS_DURATIONS = {
+    "burn": BURN_DURATION,
+    "freeze": 3.0,
+    "shock": 3.0,
+    "poison": 6.0,
+    "bleed": 5.0,
+}
 
 
 class StatusEffectsMixin:

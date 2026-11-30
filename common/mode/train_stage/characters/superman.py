@@ -1,0 +1,93 @@
+import game_config
+
+from mode.train_stage.combat import AttackProfile
+
+
+ANIMATION_ASSETS = {
+    "idle",
+    "walk",
+    "jump",
+    "sit",
+    "guard",
+    "attacked",
+    "ko",
+    "laser",
+    "wind",
+    "fly",
+    "weak",
+    "strong",
+}
+
+ANIMATION_ACTIONS = {
+    "idle": "idle",
+    "forward": "walk",
+    "backward": "walk",
+    "jump": "jump",
+    "crouch": "sit",
+    "guard": "guard",
+    "attacked": "attacked",
+    "ko": "ko",
+    "laser": "laser",
+    "wind": "wind",
+    "fly": "fly",
+    "light_attack": "weak",
+    "heavy_attack": "strong",
+}
+
+LASER_BEAM_SOURCE_X = 90
+LASER_BEAM_SOURCE_Y = 14
+LASER_BEAM_SOURCE_WIDTH = 63
+LASER_BEAM_SOURCE_HEIGHT = 16
+LASER_PROJECTILE_FIRST_FRAME = 2
+
+ATTACKS = {
+    "light": AttackProfile(
+        "light_attack",
+        damage=50,
+        range=round(150 * game_config.SCREEN_SCALE),
+        startup=0.125,
+        active=0.625,
+        recovery=0.375,
+    ),
+    "heavy": AttackProfile(
+        "heavy_attack",
+        damage=80,
+        range=round(240 * game_config.SCREEN_SCALE),
+        startup=0.625,
+        active=0.125,
+        recovery=0.375,
+        knockback_distance=round(45 * game_config.SCREEN_SCALE),
+    ),
+}
+
+SPECIAL_ATTACKS = {
+    "laser": AttackProfile(
+        "laser",
+        damage=120,
+        range=round(1500 * game_config.SCREEN_SCALE),
+        startup=0.25,
+        active=1.125,
+        recovery=0.0,
+        cooldown=6.0,
+    ),
+    "wind": AttackProfile(
+        "wind",
+        damage=80,
+        range=round(650 * game_config.SCREEN_SCALE),
+        startup=0.125,
+        active=1.0,
+        recovery=0.25,
+        cooldown=5.0,
+    ),
+    "fly": AttackProfile(
+        "fly",
+        damage=150,
+        range=round(200 * game_config.SCREEN_SCALE),
+        startup=0.125,
+        active=1.125,
+        recovery=0.125,
+        cooldown=8.0,
+        movement_speed=round(1000 * game_config.SCREEN_SCALE),
+        knockback_distance=round(180 * game_config.SCREEN_SCALE),
+    ),
+}

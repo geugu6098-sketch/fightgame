@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 from pico2d import SDL_KEYDOWN, SDL_KEYUP
 
-from mode.train_stage.combat import ATTACKS, SPECIAL_ATTACKS
+from mode.train_stage.characters.superman import ATTACKS, SPECIAL_ATTACKS
 
 
 _DECISION_INTERVAL = 0.12

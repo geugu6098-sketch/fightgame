@@ -6,6 +6,7 @@ __all__ = (
     "_JUMP_HEAD_CLEARANCE",
     "_PLAYER_MOVE_SPEED",
     "_PLAYER_X_MIN",
+    "_PLAYER_COLLISION_DISTANCE",
     "_BATMAN_IDLE_FOOT_OFFSET_PIXELS",
     "_SUPERMAN_IDLE_VISIBLE_HEIGHT_PIXELS",
     "_BATMAN_IDLE_VISIBLE_HEIGHT_PIXELS",
@@ -23,6 +24,7 @@ _PLAYER_HEIGHT = round(400 * game_config.SCREEN_SCALE)
 _JUMP_HEAD_CLEARANCE = round(8 * game_config.SCREEN_SCALE)
 _PLAYER_MOVE_SPEED = round(240 * game_config.SCREEN_SCALE)
 _PLAYER_X_MIN = round(150 * game_config.SCREEN_SCALE)
+_PLAYER_COLLISION_DISTANCE = round(120 * game_config.SCREEN_SCALE)
 # Sprite spans exclude Batman's cowl ears and align both characters' feet.
 _BATMAN_IDLE_FOOT_OFFSET_PIXELS = 1
 _SUPERMAN_IDLE_VISIBLE_HEIGHT_PIXELS = 107

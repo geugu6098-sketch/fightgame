@@ -1,8 +1,8 @@
-from mode.train_stage.combat import (
-    BATMAN_SPECIAL_ATTACKS,
-    MAX_HEALTH,
-    SPECIAL_ATTACKS,
+from mode.train_stage.characters.batman import (
+    SPECIAL_ATTACKS as BATMAN_SPECIAL_ATTACKS,
 )
+from mode.train_stage.characters.superman import SPECIAL_ATTACKS
+from mode.train_stage.combat import MAX_HEALTH
 from mode.train_stage.player_parts.combat import CombatMixin
 from mode.train_stage.player_parts.constants import (
     _JUMP_HEAD_CLEARANCE,
@@ -10,6 +10,7 @@ from mode.train_stage.player_parts.constants import (
     _PLAYER_X_MIN,
 )
 from mode.train_stage.player_parts.movement import MovementMixin
+from mode.train_stage.player_parts.projectiles import ProjectileMixin
 from mode.train_stage.player_parts.rendering import RenderingMixin
 from mode.train_stage.player_parts.status_effects import StatusEffectsMixin
 
@@ -20,6 +21,7 @@ _JUMP_MOVE_SPEED_MULTIPLIER = 2.4
 class Player(
     MovementMixin,
     CombatMixin,
+    ProjectileMixin,
     StatusEffectsMixin,
     RenderingMixin,
 ):
