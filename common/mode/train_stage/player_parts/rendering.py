@@ -1,5 +1,9 @@
 import game_config
 
+from mode.train_stage.effects import (
+    FRAMES_PER_SECOND,
+    STATUS_EFFECT_FRAME_COUNT,
+)
 from mode.train_stage.player_parts.constants import (
     _BATMAN_IDLE_VISIBLE_HEIGHT_PIXELS,
     _BATMAN_REFERENCE_HEIGHT_CM,
@@ -228,10 +232,7 @@ class RenderingMixin:
             animation_name = "idle"
             frame_index = None
 
-        status_color = self.status_color(current_time)
-        if status_color is not None:
-            color_mod = status_color
-        elif self._hit_flash_timer > 0:
+        if self._hit_flash_timer > 0:
             # Flash between red and white
             flash_progress = self._hit_flash_timer / _HIT_FLASH_DURATION
             # Use sine wave for smooth flashing
@@ -254,6 +255,30 @@ class RenderingMixin:
             frame_index=frame_index,
             color_mod=color_mod,
         )
+        active_statuses = sorted(
+            (
+                (status, status_data)
+                for status, status_data in self._active_statuses.items()
+                if self.is_status_active(status, current_time)
+            ),
+            key=lambda item: item[1][2],
+        )
+        status_count = len(active_statuses)
+        for index, (status, status_data) in enumerate(active_statuses):
+            frame_index = int(
+                max(0.0, current_time - status_data[0])
+                * FRAMES_PER_SECOND
+            ) % STATUS_EFFECT_FRAME_COUNT
+            horizontal_offset = (
+                index - (status_count - 1) / 2
+            ) * draw_height * 0.18
+            self.animations.draw_status_effect(
+                status,
+                frame_index,
+                center_x + horizontal_offset,
+                center_y,
+                round(draw_height * 1.15),
+            )
         if (
             self.attack_type == "laser"
             and self._laser_projectile_launched

@@ -1,7 +1,7 @@
 import math
 from typing import Any, Protocol
 
-from pico2d import draw_line
+from pico2d import draw_line, load_image
 
 import game_config
 from mode.train_stage.characters.batman import (
@@ -19,6 +19,39 @@ from mode.train_stage.characters.superman import (
 
 
 FRAMES_PER_SECOND = 8
+_STATUS_EFFECT_COLUMNS = 4
+_STATUS_EFFECT_ROWS = 2
+STATUS_EFFECT_FRAME_COUNT = (
+    _STATUS_EFFECT_COLUMNS * _STATUS_EFFECT_ROWS
+)
+_STATUS_EFFECT_IMAGE_FILES = {
+    "burn": "fire.png",
+    "freeze": "ice.png",
+    "shock": "electricity.png",
+    "poison": "poison.png",
+    "bleed": "blood.png",
+}
+_status_effect_images = None
+
+
+def load_status_effect_images():
+    global _status_effect_images
+    if _status_effect_images is None:
+        effect_directory = game_config.RESOURCE_DIR / "effect"
+        loaded_images = {}
+        for status, filename in _STATUS_EFFECT_IMAGE_FILES.items():
+            image = load_image(str(effect_directory / filename))
+            if (
+                image.w % _STATUS_EFFECT_COLUMNS != 0
+                or image.h % _STATUS_EFFECT_ROWS != 0
+            ):
+                raise RuntimeError(
+                    "Status effect sprite sheet has invalid dimensions: "
+                    "{}".format(filename)
+                )
+            loaded_images[status] = image
+        _status_effect_images = loaded_images
+    return dict(_status_effect_images)
 
 
 class _AnimationSetProtocol(Protocol):
@@ -38,6 +71,31 @@ class _AnimationSetProtocol(Protocol):
 
 
 class AnimationEffectsMixin:
+    def draw_status_effect(
+        self: _AnimationSetProtocol,
+        status,
+        frame_index,
+        center_x,
+        center_y,
+        draw_size,
+    ):
+        image = self._auxiliary_images["status_effect_{}".format(status)]
+        cell_width = image.w // _STATUS_EFFECT_COLUMNS
+        cell_height = image.h // _STATUS_EFFECT_ROWS
+        frame_index %= STATUS_EFFECT_FRAME_COUNT
+        column = frame_index % _STATUS_EFFECT_COLUMNS
+        row = frame_index // _STATUS_EFFECT_COLUMNS
+        image.clip_draw(
+            column * cell_width,
+            image.h - (row + 1) * cell_height,
+            cell_width,
+            cell_height,
+            center_x,
+            center_y,
+            draw_size,
+            draw_size,
+        )
+
     def draw_batmobile(
         self: _AnimationSetProtocol,
         frame_index,

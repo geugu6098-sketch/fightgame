@@ -78,6 +78,7 @@ SPECIAL_ATTACKS = {
         active=1.0,
         recovery=0.25,
         cooldown=5.0,
+        status_effect="freeze",
     ),
     "fly": AttackProfile(
         "fly",

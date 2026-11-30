@@ -16,7 +16,6 @@ __all__ = (
     "_LASER_PROJECTILE_SPEED",
     "_BATMOBILE_DRAW_WIDTH",
     "_BATMOBILE_DRAW_HEIGHT",
-    "_STATUS_COLORS",
 )
 
 
@@ -35,10 +34,3 @@ _HIT_FLASH_DURATION = 0.15  # seconds
 _LASER_PROJECTILE_SPEED = round(1400 * game_config.SCREEN_SCALE)
 _BATMOBILE_DRAW_WIDTH = round(700 * game_config.SCREEN_SCALE)
 _BATMOBILE_DRAW_HEIGHT = round(280 * game_config.SCREEN_SCALE)
-_STATUS_COLORS = {
-    "burn": (255, 0, 0),
-    "freeze": (0, 0, 255),
-    "shock": (255, 255, 0),
-    "poison": (0, 255, 0),
-    "bleed": (180, 0, 100),
-}

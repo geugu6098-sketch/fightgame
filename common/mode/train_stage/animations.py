@@ -16,6 +16,7 @@ from mode.train_stage.characters.superman import (
 from mode.train_stage.effects import (
     AnimationEffectsMixin,
     FRAMES_PER_SECOND as _FRAMES_PER_SECOND,
+    load_status_effect_images,
 )
 from mode.train_stage.pixel_collision import load_frame_opaque_runs
 from mode.train_stage.player_parts.constants import (
@@ -147,7 +148,11 @@ class AnimationSet(AnimationEffectsMixin):
                     frame_count,
                 ),
             }
-        return cls(animations)
+        auxiliary_images = {
+            "status_effect_{}".format(status): image
+            for status, image in load_status_effect_images().items()
+        }
+        return cls(animations, auxiliary_images=auxiliary_images)
 
     @classmethod
     def load_batman(cls, character_dir):
@@ -184,11 +189,16 @@ class AnimationSet(AnimationEffectsMixin):
             raise RuntimeError(
                 "Batman Batmobile sprite sheet has invalid dimensions."
             )
+        auxiliary_images = {
+            "status_effect_{}".format(status): image
+            for status, image in load_status_effect_images().items()
+        }
+        auxiliary_images["batmobile"] = batmobile_image
         return cls(
             animations,
             animation_actions=_BATMAN_ANIMATION_ACTIONS,
             idle_foot_offset_pixels=_BATMAN_IDLE_FOOT_OFFSET_PIXELS,
-            auxiliary_images={"batmobile": batmobile_image},
+            auxiliary_images=auxiliary_images,
         )
 
     def _animation(self, animation_name):

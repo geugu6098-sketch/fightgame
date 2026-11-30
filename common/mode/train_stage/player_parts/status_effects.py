@@ -1,6 +1,5 @@
 from mode.train_stage.player_parts.constants import (
     _HIT_FLASH_DURATION,
-    _STATUS_COLORS,
 )
 
 
@@ -122,18 +121,6 @@ class StatusEffectsMixin:
             and current_time < self._burn_ends_at
             and self.health > 0
         )
-
-    def status_color(self, current_time):
-        active_statuses = [
-            (started_at, sequence, status)
-            for status, (started_at, _, sequence)
-            in self._active_statuses.items()
-            if self.is_status_active(status, current_time)
-        ]
-        if not active_statuses:
-            return None
-        _, _, status = max(active_statuses)
-        return _STATUS_COLORS[status]
 
     def attack_damage(self, damage, current_time):
         if self.is_burning(current_time):
