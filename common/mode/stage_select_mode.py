@@ -8,16 +8,18 @@ from pico2d import (
 )
 
 import game_config
+import game_state
 import menu_ui
+from stage_data import STAGES
 
 
 _stage_select_image = None
 _stage_button_image = None
 _stage_selection_frame_image = None
-_stage_preview_image = None
+_stage_preview_images = None
 _exit_button_image = None
 _exit_button_font = None
-_first_stage_button_hovered = False
+_hovered_stage_index = None
 _selected_stage_index = None
 
 _stage_button_positions = tuple(
@@ -29,9 +31,6 @@ _stage_button_positions = tuple(
         (230, 470),
         (640, 470),
         (1050, 470),
-        (230, 250),
-        (640, 250),
-        (1050, 250),
     )
 )
 _stage_button_width = round(300 * game_config.SCREEN_SCALE)
@@ -52,10 +51,10 @@ _decision_button_center = (
 
 def init():
     global _stage_select_image, _stage_button_image
-    global _stage_selection_frame_image, _stage_preview_image
+    global _stage_selection_frame_image, _stage_preview_images
     global _exit_button_image, _exit_button_font
-    global _first_stage_button_hovered, _selected_stage_index
-    _first_stage_button_hovered = False
+    global _hovered_stage_index, _selected_stage_index
+    _hovered_stage_index = None
     _selected_stage_index = None
     image_path = game_config.RESOURCE_DIR / "screen" / "main_select.png"
     _stage_select_image = load_image(str(image_path))
@@ -63,31 +62,46 @@ def init():
     _stage_button_image = load_image(str(button_path))
     frame_path = game_config.RESOURCE_DIR / "screen" / "stage_select.png"
     _stage_selection_frame_image = load_image(str(frame_path))
-    preview_path = game_config.RESOURCE_DIR / "stage" / "train_stage.png"
-    _stage_preview_image = load_image(str(preview_path))
+    _stage_preview_images = tuple(
+        load_image(str(game_config.RESOURCE_DIR / stage.image_path))
+        for stage in STAGES
+    )
     _exit_button_image, _exit_button_font = menu_ui.load_exit_button_assets()
 
 
 def finish():
     global _stage_select_image, _stage_button_image
-    global _stage_selection_frame_image, _stage_preview_image
+    global _stage_selection_frame_image, _stage_preview_images
     global _exit_button_image, _exit_button_font
-    global _first_stage_button_hovered, _selected_stage_index
+    global _hovered_stage_index, _selected_stage_index
     _stage_select_image = None
     _stage_button_image = None
     _stage_selection_frame_image = None
-    _stage_preview_image = None
+    _stage_preview_images = None
     _exit_button_image = None
     _exit_button_font = None
-    _first_stage_button_hovered = False
+    _hovered_stage_index = None
     _selected_stage_index = None
 
 
-def _is_first_stage_button_clicked(event):
+def _stage_index_at(event):
+    for index, (x, y) in enumerate(_stage_button_positions):
+        if menu_ui.point_over_button(
+            event,
+            x,
+            y,
+            _stage_button_width,
+            _stage_button_height,
+        ):
+            return index
+    return None
+
+
+def _is_stage_button_clicked(event, index):
     if event.type != SDL_MOUSEBUTTONDOWN or event.button != SDL_BUTTON_LEFT:
         return False
 
-    x, y = _stage_button_positions[0]
+    x, y = _stage_button_positions[index]
     mouse_y = game_config.SCREEN_HEIGHT - event.y
     half_width = _stage_button_width // 2
     half_height = _stage_button_height // 2
@@ -114,24 +128,25 @@ def _is_decision_button_clicked(event):
 
 
 def handle_events():
-    global _first_stage_button_hovered, _selected_stage_index
+    global _hovered_stage_index, _selected_stage_index
     for event in get_events():
         if event.type == SDL_QUIT:
             return "quit"
         if event.type == SDL_MOUSEMOTION:
-            x, y = _stage_button_positions[0]
-            _first_stage_button_hovered = menu_ui.point_over_button(
-                event,
-                x,
-                y,
-                _stage_button_width,
-                _stage_button_height,
-            )
+            _hovered_stage_index = _stage_index_at(event)
         if menu_ui.exit_button_clicked(event):
             return "character_select"
-        if _is_first_stage_button_clicked(event):
-            _selected_stage_index = 0
-        if _is_decision_button_clicked(event) and _selected_stage_index == 0:
+        for index in range(len(STAGES)):
+            if _is_stage_button_clicked(event, index):
+                _selected_stage_index = index
+                break
+        if (
+            _is_decision_button_clicked(event)
+            and _selected_stage_index is not None
+        ):
+            game_state.selected_stage_id = STAGES[
+                _selected_stage_index
+            ].stage_id
             return "train_stage"
     return None
 
@@ -141,7 +156,7 @@ def draw():
         _stage_select_image is None
         or _stage_button_image is None
         or _stage_selection_frame_image is None
-        or _stage_preview_image is None
+        or _stage_preview_images is None
         or _exit_button_image is None
         or _exit_button_font is None
     ):
@@ -152,12 +167,11 @@ def draw():
         game_config.SCREEN_WIDTH,
         game_config.SCREEN_HEIGHT,
     )
-    preview_height = (
-        _stage_preview_width
-        * _stage_preview_image.h
-        / _stage_preview_image.w
-    )
     for index, (x, y) in enumerate(_stage_button_positions):
+        preview_image = _stage_preview_images[index]
+        preview_height = (
+            _stage_preview_width * preview_image.h / preview_image.w
+        )
         if index == _selected_stage_index:
             _stage_selection_frame_image.draw(
                 x,
@@ -171,18 +185,12 @@ def draw():
             _stage_button_width,
             _stage_button_height,
         )
-        if index == 0:
-            _stage_preview_image.draw(
-                x,
-                y,
-                _stage_preview_width,
-                preview_height,
-            )
-    if _first_stage_button_hovered:
+        preview_image.draw(x, y, _stage_preview_width, preview_height)
+    if _hovered_stage_index is not None:
         menu_ui.draw_hover_button(
             _exit_button_image,
             _exit_button_font,
-            "트레이닝 룸",
+            STAGES[_hovered_stage_index].display_name,
             112,
         )
     menu_ui.draw_exit_button(_exit_button_image, _exit_button_font)

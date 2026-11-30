@@ -41,6 +41,7 @@ from mode.train_stage.player_parts.ai import OpponentAI
 from mode.train_stage.player_parts.constants import (
     _JUMP_HEAD_CLEARANCE,
 )
+from stage_data import get_stage
 
 
 _stage_image = None
@@ -61,8 +62,6 @@ _PLAYER_START_X = round(180 * game_config.SCREEN_SCALE)
 _CAMERA_FRAME_MARGIN = round(40 * game_config.SCREEN_SCALE)
 _CAMERA_MIN_ZOOM = min(1.0, 1 / _STAGE_SIZE_MULTIPLIER)
 _MATCH_KO_DISPLAY_DURATION = 3.0
-# Horizontal floor grid line in train_stage.png, measured from the top.
-_STAGE_FLOOR_SOURCE_Y = 438
 
 
 def init():
@@ -75,7 +74,8 @@ def init():
     _match_result_started_at = None
     _match_result_loser_number = None
     _match_result_winner_number = None
-    stage_path = game_config.RESOURCE_DIR / "stage" / "train_stage.png"
+    stage = get_stage(game_state.selected_stage_id)
+    stage_path = game_config.RESOURCE_DIR / stage.image_path
     _stage_image = load_image(str(stage_path))
     stage_scale = (
         game_config.SCREEN_HEIGHT
@@ -88,7 +88,7 @@ def init():
     _camera_y_offset = 0.0
     _camera_zoom = 1.0
     ground_y = (
-        (_stage_image.h - _STAGE_FLOOR_SOURCE_Y)
+        (_stage_image.h - stage.floor_source_y)
         * stage_scale
     )
     player1_x = _camera_offset + _PLAYER_START_X
