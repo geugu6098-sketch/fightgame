@@ -99,6 +99,15 @@ class Player(
         self._batring_started_at = None
         self._batring_launched = False
         self._batring_range_exhausted = False
+        self._hook_projectile_x = None
+        self._hook_projectile_previous_x = None
+        self._hook_projectile_updated_at = None
+        self._hook_projectile_started_at = None
+        self._hook_projectile_launched = False
+        self._hook_projectile_range_exhausted = False
+        self._hook_pull_source = None
+        self._hook_pull_separation = 0.0
+        self._hook_pull_speed = 0.0
         self._batmobile_x = None
         self._batmobile_previous_x = None
         self._batmobile_updated_at = None
@@ -136,6 +145,8 @@ class Player(
                 0.0,
                 self._hit_flash_timer - elapsed_time,
             )
+        if self._advance_hook_pull(elapsed_time):
+            return
         attack_profile = self._attack_profile(self.attack_type)
         if (
             attack_profile is not None
@@ -149,6 +160,7 @@ class Player(
             self._attack_hit = False
             self._clear_laser_projectile()
             self._clear_batring_projectile()
+            self._clear_hook_projectile()
             self._clear_batmobile()
         if self.is_jump_active(current_time):
             return

@@ -41,7 +41,9 @@ class StatusEffectsMixin:
             self._attack_last_updated_at = None
             self._clear_laser_projectile()
             self._clear_batring_projectile()
+            self._clear_hook_projectile()
             self._clear_batmobile()
+            self.clear_hook_pull()
             self._clear_burn()
             self._active_statuses.clear()
             self._bleed_ends_at = None

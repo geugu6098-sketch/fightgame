@@ -19,6 +19,8 @@ _LASER_BEAM_SOURCE_Y = 14
 _LASER_BEAM_SOURCE_WIDTH = 63
 _LASER_BEAM_SOURCE_HEIGHT = 16
 _LASER_PROJECTILE_FIRST_FRAME = 2
+_BATMAN_HOOK_MUZZLE_SOURCE_X = 104
+_BATMAN_HOOK_MUZZLE_SOURCE_Y = 38
 _ANIMATION_ASSETS = {
     "idle",
     "walk",
@@ -408,9 +410,15 @@ class AnimationSet:
                 draw_height,
             )
 
-    def draw_batring_projectile(self, center_x, center_y, elapsed):
-        half_width = 22 * game_config.SCREEN_SCALE
-        half_height = 14 * game_config.SCREEN_SCALE
+    def draw_batring_projectile(
+        self,
+        center_x,
+        center_y,
+        elapsed,
+        trail_start_x=None,
+    ):
+        half_width = 32 * game_config.SCREEN_SCALE
+        half_height = 20 * game_config.SCREEN_SCALE
         rotation = elapsed * 18
         cosine = math.cos(rotation)
         sine = math.sin(rotation)
@@ -440,6 +448,41 @@ class AnimationSet:
                 center_x + x * cosine - y * sine,
                 center_y + x * sine + y * cosine,
             ))
+        if trail_start_x is not None:
+            for offset in (-2, -1, 0, 1, 2):
+                trail_color = (
+                    (255, 255, 255)
+                    if offset == 0
+                    else (170, 182, 198)
+                )
+                draw_line(
+                    trail_start_x,
+                    center_y + offset * game_config.SCREEN_SCALE,
+                    center_x,
+                    center_y + offset * game_config.SCREEN_SCALE,
+                    *trail_color,
+                )
+        min_y = math.ceil(min(point[1] for point in points))
+        max_y = math.floor(max(point[1] for point in points))
+        for scan_y in range(min_y, max_y + 1):
+            intersections = []
+            for index, (x1, y1) in enumerate(points):
+                x2, y2 = points[(index + 1) % len(points)]
+                if (y1 <= scan_y < y2) or (y2 <= scan_y < y1):
+                    intersections.append(
+                        x1 + (scan_y - y1) * (x2 - x1) / (y2 - y1)
+                    )
+            intersections.sort()
+            for index in range(0, len(intersections) - 1, 2):
+                draw_line(
+                    intersections[index],
+                    scan_y,
+                    intersections[index + 1],
+                    scan_y,
+                    8,
+                    10,
+                    14,
+                )
         for index, start in enumerate(points):
             end = points[(index + 1) % len(points)]
             draw_line(
@@ -447,18 +490,18 @@ class AnimationSet:
                 start[1],
                 end[0],
                 end[1],
-                28,
-                42,
-                64,
+                8,
+                10,
+                14,
             )
             draw_line(
                 start[0],
                 start[1] + 1,
                 end[0],
                 end[1] + 1,
-                205,
-                218,
-                232,
+                235,
+                240,
+                248,
             )
         draw_line(
             center_x - 4 * game_config.SCREEN_SCALE,
@@ -466,8 +509,65 @@ class AnimationSet:
             center_x + 4 * game_config.SCREEN_SCALE,
             center_y,
             255,
-            198,
-            72,
+            220,
+            230,
+        )
+
+    def draw_hook_projectile(
+        self,
+        origin_x,
+        origin_y,
+        tip_x,
+        direction,
+        scale,
+    ):
+        cable_colors = ((18, 27, 40), (54, 70, 88), (92, 108, 124))
+        for offset, color in zip((-1, 0, 1), cable_colors):
+            cable_y = origin_y + offset * scale
+            draw_line(
+                origin_x,
+                cable_y,
+                tip_x,
+                cable_y,
+                *color,
+            )
+
+        hook_points = (
+            (tip_x - direction * 5 * scale, origin_y + scale),
+            (tip_x + direction * 2 * scale, origin_y + scale),
+            (tip_x + direction * 5 * scale, origin_y - 2 * scale),
+            (tip_x + direction * 5 * scale, origin_y - 7 * scale),
+            (tip_x + direction * 2 * scale, origin_y - 10 * scale),
+            (tip_x - direction * 2 * scale, origin_y - 9 * scale),
+            (tip_x - direction * 4 * scale, origin_y - 6 * scale),
+        )
+        for start, end in zip(hook_points, hook_points[1:]):
+            draw_line(
+                start[0],
+                start[1],
+                end[0],
+                end[1],
+                18,
+                27,
+                40,
+            )
+        for start, end in zip(hook_points[1:5], hook_points[2:6]):
+            draw_line(
+                start[0],
+                start[1] + scale,
+                end[0],
+                end[1] + scale,
+                104,
+                121,
+                138,
+            )
+
+    def hook_muzzle_offset(self, draw_height, direction):
+        scale = draw_height / self.animation_cell_height("hook")
+        center = self.animation_cell_height("hook") / 2
+        return (
+            (_BATMAN_HOOK_MUZZLE_SOURCE_X - center) * scale * direction,
+            (center - _BATMAN_HOOK_MUZZLE_SOURCE_Y) * scale,
         )
 
     def animation_cell_height(self, animation_name):

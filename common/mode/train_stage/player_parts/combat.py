@@ -228,6 +228,8 @@ class CombatMixin:
             self._clear_laser_projectile()
         elif attack_type == "batring":
             self._start_batring()
+        elif attack_type == "hook":
+            self._start_hook_projectile()
         elif attack_type == "batmobile":
             self._start_batmobile(current_time)
         if attack_type in self.special_attack_names:
@@ -284,6 +286,8 @@ class CombatMixin:
             self._clear_laser_projectile()
         elif self.attack_type == "batring":
             self._clear_batring_projectile()
+        elif self.attack_type == "hook":
+            self._clear_hook_projectile()
 
     def _clear_laser_projectile(self):
         self._laser_projectile_x = None
@@ -308,6 +312,28 @@ class CombatMixin:
         self._batring_started_at = None
         self._batring_launched = False
         self._batring_range_exhausted = False
+
+    def _start_hook_projectile(self):
+        launch_offset, _ = self.animations.hook_muzzle_offset(
+            self._draw_height(),
+            self.forward_direction,
+        )
+        self._hook_projectile_x = (
+            self.x + round(launch_offset)
+        )
+        self._hook_projectile_previous_x = self._hook_projectile_x
+        self._hook_projectile_updated_at = None
+        self._hook_projectile_started_at = None
+        self._hook_projectile_launched = False
+        self._hook_projectile_range_exhausted = False
+
+    def _clear_hook_projectile(self):
+        self._hook_projectile_x = None
+        self._hook_projectile_previous_x = None
+        self._hook_projectile_updated_at = None
+        self._hook_projectile_started_at = None
+        self._hook_projectile_launched = False
+        self._hook_projectile_range_exhausted = False
 
     def _start_batmobile(self, current_time):
         half_vehicle_width = _BATMOBILE_DRAW_WIDTH / 2
@@ -362,6 +388,45 @@ class CombatMixin:
                     self.x + self.forward_direction * profile.range
                 )
                 self._batring_range_exhausted = True
+            return
+
+        if (
+            self.attack_type == "hook"
+            and self.attack_started_at is not None
+            and self._hook_projectile_x is not None
+            and self.health > 0
+        ):
+            profile = self._attack_profile("hook")
+            if self._attack_elapsed < profile.startup:
+                return
+            if not self._hook_projectile_launched:
+                self._hook_projectile_launched = True
+                self._hook_projectile_started_at = current_time
+                self._hook_projectile_updated_at = current_time
+                return
+            if self._hook_projectile_range_exhausted:
+                self._clear_hook_projectile()
+                return
+            self._hook_projectile_previous_x = self._hook_projectile_x
+            elapsed = max(
+                0.0,
+                current_time - self._hook_projectile_updated_at,
+            )
+            self._hook_projectile_updated_at = current_time
+            self._hook_projectile_x += (
+                self.forward_direction
+                * profile.projectile_speed
+                * self.speed_multiplier(current_time)
+                * elapsed
+            )
+            distance = (
+                self._hook_projectile_x - self.x
+            ) * self.forward_direction
+            if distance >= profile.range:
+                self._hook_projectile_x = (
+                    self.x + self.forward_direction * profile.range
+                )
+                self._hook_projectile_range_exhausted = True
             return
 
         if (
@@ -477,11 +542,43 @@ class CombatMixin:
         )
 
     def batring_projectile_y(self, current_time):
+        return self._special_projectile_y(current_time)
+
+    def hook_projectile_y(self, current_time):
+        center_y = self.animations.grounded_center_y(
+            self.ground_y,
+            self._draw_height(),
+        ) + self.jump_offset(current_time)
+        _, muzzle_offset_y = self.animations.hook_muzzle_offset(
+            self._draw_height(),
+            self.forward_direction,
+        )
+        return center_y + muzzle_offset_y
+
+    def _special_projectile_y(self, current_time):
         center_y = self.animations.grounded_center_y(
             self.ground_y,
             self._draw_height(),
         ) + self.jump_offset(current_time)
         return center_y + round(35 * game_config.SCREEN_SCALE)
+
+    def hook_projectile_reached(self, target_x, target_radius):
+        if (
+            not self._hook_projectile_launched
+            or self._hook_projectile_x is None
+            or self._hook_projectile_previous_x is None
+        ):
+            return False
+        previous_distance = (
+            self._hook_projectile_previous_x - target_x
+        ) * self.forward_direction
+        current_distance = (
+            self._hook_projectile_x - target_x
+        ) * self.forward_direction
+        return (
+            previous_distance <= target_radius
+            and current_distance >= -target_radius
+        )
 
     def laser_projectile_reached(self, target_x, target_radius):
         if (

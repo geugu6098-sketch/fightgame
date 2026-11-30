@@ -276,6 +276,34 @@ class RenderingMixin:
                 self._batring_x - camera_offset,
                 self.batring_projectile_y(current_time) - camera_y_offset,
                 current_time - self._batring_started_at,
+                trail_start_x=(
+                    self._batring_previous_x - camera_offset
+                    if self._batring_previous_x is not None
+                    else None
+                ),
+            )
+        if (
+            self.attack_type == "hook"
+            and self._hook_projectile_launched
+            and self._hook_projectile_x is not None
+            and self._hook_projectile_started_at is not None
+        ):
+            hook_y = (
+                self.hook_projectile_y(current_time) - camera_y_offset
+            )
+            muzzle_offset_x, _ = self.animations.hook_muzzle_offset(
+                draw_height,
+                self.forward_direction,
+            )
+            self.animations.draw_hook_projectile(
+                self.x
+                + round(muzzle_offset_x)
+                - camera_offset,
+                hook_y,
+                self._hook_projectile_x - camera_offset,
+                self.forward_direction,
+                draw_height
+                / self.animations.animation_cell_height("hook"),
             )
 
     def _draw_height(self):

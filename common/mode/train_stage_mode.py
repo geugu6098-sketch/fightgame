@@ -334,6 +334,36 @@ def _resolve_attacks(current_time):
                 attacker.mark_attack_hit()
             continue
 
+        if attacker.attack_type == "hook":
+            projectile_y = attacker.hook_projectile_y(current_time)
+            projectile_radius = round(15 * game_config.SCREEN_SCALE)
+            hook_hit = (
+                attacker.hook_projectile_reached(
+                    defender.x,
+                    _PLAYER_COLLISION_DISTANCE / 2
+                    + round(20 * game_config.SCREEN_SCALE),
+                )
+                and any(
+                    hurtbox["bottom"] - projectile_radius
+                    <= projectile_y
+                    <= hurtbox["top"] + projectile_radius
+                    for hurtbox in defender.get_hurtboxes(current_time)
+                )
+            )
+            if hook_hit:
+                defender.take_damage(
+                    attacker.attack_damage(attack.damage, current_time),
+                    current_time,
+                )
+                if not defender.is_guarding():
+                    defender.start_hook_pull(
+                        attacker,
+                        _PLAYER_COLLISION_DISTANCE,
+                        attack.pull_speed,
+                    )
+                attacker.mark_attack_hit()
+            continue
+
         if attacker.attack_type == "laser":
             hurtboxes = defender.get_hurtboxes(current_time)
             beam_y = attacker.laser_beam_y(current_time)
@@ -388,15 +418,6 @@ def _resolve_attacks(current_time):
             )
             if attack.status_effect is not None:
                 defender.apply_status(attack.status_effect, current_time)
-            if attack.pull_distance > 0:
-                pull_distance = min(
-                    attack.pull_distance,
-                    max(0.0, distance - _PLAYER_COLLISION_DISTANCE),
-                )
-                defender.apply_knockback(
-                    -pull_distance,
-                    attacker.forward_direction,
-                )
             if (
                 applied_damage > 0
                 and attack.knockback_distance > 0

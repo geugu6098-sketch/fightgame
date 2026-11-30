@@ -32,7 +32,7 @@ class AttackProfile:
     knockback_distance: float = 0.0
     projectile_speed: float = 0.0
     status_effect: Optional[str] = None
-    pull_distance: float = 0.0
+    pull_speed: float = 0.0
 
     @property
     def duration(self):
@@ -115,23 +115,24 @@ BATMAN_SPECIAL_ATTACKS = {
     "batring": AttackProfile(
         "batring",
         damage=40,
-        range=round(700 * game_config.SCREEN_SCALE),
-        startup=0.25,
-        active=0.5,
+        range=round(1800 * game_config.SCREEN_SCALE),
+        startup=5 / 8,
+        active=1.0,
         recovery=0.375,
         cooldown=4.0,
-        projectile_speed=round(1800 * game_config.SCREEN_SCALE),
+        projectile_speed=round(2000 * game_config.SCREEN_SCALE),
         status_effect="bleed",
     ),
     "hook": AttackProfile(
         "hook",
         damage=60,
-        range=round(1800 * game_config.SCREEN_SCALE),
+        range=game_config.SCREEN_WIDTH // 2,
         startup=0.25,
-        active=0.5,
+        active=1.0,
         recovery=0.5,
         cooldown=6.0,
-        pull_distance=round(1000 * game_config.SCREEN_SCALE),
+        projectile_speed=round(3000 * game_config.SCREEN_SCALE),
+        pull_speed=round(900 * game_config.SCREEN_SCALE),
     ),
     "batmobile": AttackProfile(
         "batmobile",
