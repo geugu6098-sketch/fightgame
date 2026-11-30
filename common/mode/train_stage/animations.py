@@ -10,7 +10,7 @@ from mode.train_stage.player_parts.constants import (
 
 _FRAMES_PER_SECOND = 8
 _JUMP_TAKEOFF_FRAME_COUNT = 2
-_JUMP_LANDING_FRAME_COUNT = 1
+_JUMP_LANDING_FRAME_COUNT = 2
 _JUMP_HEIGHT = round(180 * game_config.SCREEN_SCALE)
 _IDLE_FOOT_OFFSET_PIXELS = 8
 _LASER_BEAM_SOURCE_X = 90
