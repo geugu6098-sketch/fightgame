@@ -18,6 +18,8 @@ ANIMATION_ASSETS = {
     "strong",
 }
 
+HIT_REACTION_START_FRAME = 3
+
 ANIMATION_ACTIONS = {
     "idle": "idle",
     "forward": "walk",

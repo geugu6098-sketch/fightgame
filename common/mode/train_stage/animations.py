@@ -7,11 +7,13 @@ from mode.train_stage.characters.batman import (
     ANIMATION_FILES as _BATMAN_ANIMATION_FILES,
     BATMOBILE_FRAME_COUNT as _BATMOBILE_FRAME_COUNT,
     FRAME_COUNT as _BATMAN_FRAME_COUNT,
+    HIT_REACTION_START_FRAME as _BATMAN_HIT_REACTION_START_FRAME,
     HURTBOX as _BATMAN_HURTBOX,
 )
 from mode.train_stage.characters.superman import (
     ANIMATION_ACTIONS as _ANIMATION_ACTIONS,
     ANIMATION_ASSETS as _ANIMATION_ASSETS,
+    HIT_REACTION_START_FRAME as _HIT_REACTION_START_FRAME,
 )
 from mode.train_stage.effects import (
     AnimationEffectsMixin,
@@ -55,6 +57,7 @@ class AnimationSet(AnimationEffectsMixin):
         animation_actions=None,
         idle_foot_offset_pixels=_IDLE_FOOT_OFFSET_PIXELS,
         auxiliary_images=None,
+        hit_reaction_start_frame=0,
     ):
         self._animation_actions = (
             _ANIMATION_ACTIONS
@@ -71,8 +74,16 @@ class AnimationSet(AnimationEffectsMixin):
             raise RuntimeError(
                 "Animation set does not match its available assets."
             )
+        attacked_frame_count = animations[
+            self._animation_actions["attacked"]
+        ]["frame_count"]
+        if not 0 <= hit_reaction_start_frame < attacked_frame_count:
+            raise RuntimeError(
+                "Hit reaction start frame is outside the animation."
+            )
         self._idle_foot_offset_pixels = idle_foot_offset_pixels
         self._auxiliary_images = auxiliary_images or {}
+        self._hit_reaction_start_frame = hit_reaction_start_frame
 
     @classmethod
     def load(cls, character_dir):
@@ -152,7 +163,11 @@ class AnimationSet(AnimationEffectsMixin):
             "status_effect_{}".format(status): image
             for status, image in load_status_effect_images().items()
         }
-        return cls(animations, auxiliary_images=auxiliary_images)
+        return cls(
+            animations,
+            auxiliary_images=auxiliary_images,
+            hit_reaction_start_frame=_HIT_REACTION_START_FRAME,
+        )
 
     @classmethod
     def load_batman(cls, character_dir):
@@ -199,6 +214,7 @@ class AnimationSet(AnimationEffectsMixin):
             animation_actions=_BATMAN_ANIMATION_ACTIONS,
             idle_foot_offset_pixels=_BATMAN_IDLE_FOOT_OFFSET_PIXELS,
             auxiliary_images=auxiliary_images,
+            hit_reaction_start_frame=_BATMAN_HIT_REACTION_START_FRAME,
         )
 
     def _animation(self, animation_name):
@@ -209,6 +225,20 @@ class AnimationSet(AnimationEffectsMixin):
 
     def animation_duration(self, animation_name):
         return self.frame_count(animation_name) / _FRAMES_PER_SECOND
+
+    def hit_reaction_frame_index(self, started_at, current_time):
+        elapsed_frames = int(
+            max(0.0, current_time - started_at) * _FRAMES_PER_SECOND
+        )
+        return min(
+            self._hit_reaction_start_frame + elapsed_frames,
+            self.frame_count("attacked") - 1,
+        )
+
+    def hit_reaction_duration(self):
+        return (
+            self.frame_count("attacked") - self._hit_reaction_start_frame
+        ) / _FRAMES_PER_SECOND
 
     def has_animation(self, animation_name):
         return animation_name in self._animation_actions

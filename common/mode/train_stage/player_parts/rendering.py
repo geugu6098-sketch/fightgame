@@ -43,11 +43,9 @@ class RenderingMixin:
             return "idle", None
         elif self.is_hit_reaction_active(current_time):
             animation_name = "attacked"
-            frame_index = self.animations.frame_index(
-                animation_name,
+            frame_index = self.animations.hit_reaction_frame_index(
                 self.hit_started_at,
                 current_time,
-                hold_last_frame=True,
             )
             return animation_name, frame_index
         elif self.attack_type is not None:
@@ -154,11 +152,9 @@ class RenderingMixin:
                 frame_index = None
         elif self.is_hit_reaction_active(current_time):
             animation_name = "attacked"
-            frame_index = self.animations.frame_index(
-                animation_name,
+            frame_index = self.animations.hit_reaction_frame_index(
                 self.hit_started_at,
                 current_time,
-                hold_last_frame=True,
             )
         elif self.attack_type is not None:
             if self.attack_type in ("laser", "batmobile"):
@@ -413,5 +409,5 @@ class RenderingMixin:
             and self.animations.has_animation("attacked")
             and 0
             <= current_time - self.hit_started_at
-            < self.animations.animation_duration("attacked")
+            < self.animations.hit_reaction_duration()
         )
