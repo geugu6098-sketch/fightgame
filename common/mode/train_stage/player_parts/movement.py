@@ -1,4 +1,10 @@
 class MovementMixin:
+    def apply_knockback(self, distance, direction):
+        self.x = max(
+            self.x_min,
+            min(self.x + distance * direction, self.x_max),
+        )
+
     def is_jump_active(self, current_time):
         if self.animations is None or self.jump_started_at is None:
             return False

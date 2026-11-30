@@ -340,12 +340,22 @@ def _resolve_attacks(current_time):
                 break
 
         if hit_occurred:
-            defender.take_damage(
+            was_guarding = defender.is_guarding()
+            applied_damage = defender.take_damage(
                 attacker.attack_damage(attack.damage, current_time),
                 current_time,
             )
             if attacker.attack_type == "wind":
                 defender.apply_status("freeze", current_time)
+            if (
+                applied_damage > 0
+                and not was_guarding
+                and attack.knockback_distance > 0
+            ):
+                defender.apply_knockback(
+                    attack.knockback_distance,
+                    attacker.forward_direction,
+                )
             attacker.mark_attack_hit()
 
 

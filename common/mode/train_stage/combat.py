@@ -28,6 +28,7 @@ class AttackProfile:
     recovery: float
     cooldown: float = 0.0
     movement_speed: float = 0.0
+    knockback_distance: float = 0.0
 
     @property
     def duration(self):
@@ -50,6 +51,7 @@ ATTACKS = {
         startup=0.625,
         active=0.125,
         recovery=0.375,
+        knockback_distance=round(45 * game_config.SCREEN_SCALE),
     ),
 }
 
@@ -81,5 +83,6 @@ SPECIAL_ATTACKS = {
         recovery=0.125,
         cooldown=8.0,
         movement_speed=round(1000 * game_config.SCREEN_SCALE),
+        knockback_distance=round(180 * game_config.SCREEN_SCALE),
     ),
 }
