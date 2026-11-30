@@ -345,7 +345,6 @@ def _resolve_attacks(current_time):
                 and defender.is_crouching(current_time)
             ):
                 continue
-            was_guarding = defender.is_guarding()
             applied_damage = defender.take_damage(
                 attacker.attack_damage(attack.damage, current_time),
                 current_time,
@@ -354,7 +353,6 @@ def _resolve_attacks(current_time):
                 defender.apply_status("freeze", current_time)
             if (
                 applied_damage > 0
-                and not was_guarding
                 and attack.knockback_distance > 0
             ):
                 defender.apply_knockback(

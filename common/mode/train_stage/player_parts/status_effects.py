@@ -16,17 +16,22 @@ class StatusEffectsMixin:
     def take_damage(self, damage, current_time, show_hit_feedback=True):
         if self.health <= 0:
             return 0
-        if self.is_guarding():
+        is_guarding = self.is_guarding()
+        if is_guarding:
             damage = max(1, round(damage * GUARD_DAMAGE_MULTIPLIER))
         applied_damage = min(self.health, damage)
         self.health -= applied_damage
         if applied_damage > 0 and show_hit_feedback:
-            self._hit_flash_timer = _HIT_FLASH_DURATION
-            if (
-                self.animations is not None
-                and self.animations.has_animation("attacked")
-            ):
-                self.hit_started_at = current_time
+            if is_guarding:
+                self._hit_flash_timer = 0.0
+                self.hit_started_at = None
+            else:
+                self._hit_flash_timer = _HIT_FLASH_DURATION
+                if (
+                    self.animations is not None
+                    and self.animations.has_animation("attacked")
+                ):
+                    self.hit_started_at = current_time
         if self.health == 0:
             self.ko_started_at = current_time
             self.pressed_keys.clear()
@@ -49,7 +54,7 @@ class StatusEffectsMixin:
         return applied_damage
 
     def apply_burn(self, current_time):
-        if self.health <= 0:
+        if self.health <= 0 or self.is_guarding():
             return
         self.apply_status("burn", current_time)
         self._burn_started_at = current_time
@@ -59,7 +64,7 @@ class StatusEffectsMixin:
     def apply_status(self, status, current_time):
         if status not in STATUS_DURATIONS:
             raise ValueError("Unknown status effect: {}".format(status))
-        if self.health <= 0:
+        if self.health <= 0 or self.is_guarding():
             return
         duration = STATUS_DURATIONS[status]
         self._active_statuses[status] = (
