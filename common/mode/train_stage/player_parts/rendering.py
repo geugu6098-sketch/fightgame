@@ -9,6 +9,10 @@ from mode.train_stage.player_parts.constants import (
 
 
 class RenderingMixin:
+    def is_crouching(self, current_time):
+        animation_name, _ = self.get_current_animation_and_frame(current_time)
+        return animation_name == "crouch"
+
     def get_current_animation_and_frame(self, current_time):
         """Get the current animation name and frame index."""
         if self.animations is None:

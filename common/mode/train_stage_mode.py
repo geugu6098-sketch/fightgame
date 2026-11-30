@@ -340,6 +340,11 @@ def _resolve_attacks(current_time):
                 break
 
         if hit_occurred:
+            if (
+                attacker.attack_type in ("light", "heavy")
+                and defender.is_crouching(current_time)
+            ):
+                continue
             was_guarding = defender.is_guarding()
             applied_damage = defender.take_damage(
                 attacker.attack_damage(attack.damage, current_time),
