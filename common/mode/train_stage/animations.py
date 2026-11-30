@@ -3,6 +3,9 @@ import json
 from pico2d import SDL_SetTextureColorMod, get_time, load_image
 
 import game_config
+from mode.train_stage.player_parts.constants import (
+    _BATMAN_IDLE_FOOT_OFFSET_PIXELS,
+)
 
 
 _FRAMES_PER_SECOND = 8
@@ -15,6 +18,20 @@ _LASER_BEAM_SOURCE_Y = 14
 _LASER_BEAM_SOURCE_WIDTH = 63
 _LASER_BEAM_SOURCE_HEIGHT = 16
 _LASER_PROJECTILE_FIRST_FRAME = 2
+_ANIMATION_ASSETS = {
+    "idle",
+    "walk",
+    "jump",
+    "sit",
+    "guard",
+    "attacked",
+    "ko",
+    "laser",
+    "wind",
+    "fly",
+    "weak",
+    "strong",
+}
 _ANIMATION_ACTIONS = {
     "idle": "idle",
     "forward": "walk",
@@ -30,29 +47,58 @@ _ANIMATION_ACTIONS = {
     "light_attack": "weak",
     "heavy_attack": "strong",
 }
-_ANIMATION_ASSETS = {
-    "idle",
-    "walk",
-    "jump",
-    "sit",
-    "guard",
-    "attacked",
-    "ko",
-    "laser",
-    "wind",
-    "fly",
-    "weak",
-    "strong",
+_BATMAN_ANIMATION_FILES = {
+    "idle": "batman_idle.png",
+    "walk": "batman_walk.png",
+    "back": "batman_back.png",
+    "jump": "batman_jump.png",
+    "sit": "batman_sit.png",
+    "guard": "batman_guard.png",
+    "attacked": "batman_attacked.png",
+    "ko": "batman_ko.png",
+}
+_BATMAN_ANIMATION_ACTIONS = {
+    "idle": "idle",
+    "forward": "walk",
+    "backward": "back",
+    "jump": "jump",
+    "crouch": "sit",
+    "guard": "guard",
+    "attacked": "attacked",
+    "ko": "ko",
+}
+_BATMAN_FRAME_COUNT = 9
+_BATMAN_HURTBOX = {
+    "x": 34,
+    "y": 12,
+    "width": 60,
+    "height": 110,
 }
 
 
 class AnimationSet:
-    def __init__(self, animations):
+    def __init__(
+        self,
+        animations,
+        animation_actions=None,
+        idle_foot_offset_pixels=_IDLE_FOOT_OFFSET_PIXELS,
+    ):
+        self._animation_actions = (
+            _ANIMATION_ACTIONS
+            if animation_actions is None
+            else animation_actions
+        )
         self._animations = animations
-        if set(animations) != _ANIMATION_ASSETS:
+        expected_assets = (
+            _ANIMATION_ASSETS
+            if animation_actions is None
+            else set(self._animation_actions.values())
+        )
+        if set(animations) != expected_assets:
             raise RuntimeError(
-                "Superman animation set does not match the available assets."
+                "Animation set does not match its available assets."
             )
+        self._idle_foot_offset_pixels = idle_foot_offset_pixels
 
     @classmethod
     def load(cls, character_dir):
@@ -122,8 +168,34 @@ class AnimationSet:
             }
         return cls(animations)
 
+    @classmethod
+    def load_batman(cls, character_dir):
+        animations = {}
+        hurtboxes_by_frame = {
+            0: [_BATMAN_HURTBOX],
+        }
+        for name, image_name in _BATMAN_ANIMATION_FILES.items():
+            image = load_image(str(character_dir / image_name))
+            if image.w % _BATMAN_FRAME_COUNT or image.h <= 0:
+                raise RuntimeError(
+                    "Batman animation sprite sheet has invalid dimensions."
+                )
+            animations[name] = {
+                "image": image,
+                "columns": _BATMAN_FRAME_COUNT,
+                "rows": 1,
+                "frame_count": _BATMAN_FRAME_COUNT,
+                "hitboxes_by_frame": {},
+                "hurtboxes_by_frame": hurtboxes_by_frame,
+            }
+        return cls(
+            animations,
+            animation_actions=_BATMAN_ANIMATION_ACTIONS,
+            idle_foot_offset_pixels=_BATMAN_IDLE_FOOT_OFFSET_PIXELS,
+        )
+
     def _animation(self, animation_name):
-        return self._animations[_ANIMATION_ACTIONS[animation_name]]
+        return self._animations[self._animation_actions[animation_name]]
 
     def frame_count(self, animation_name):
         return self._animation(animation_name)["frame_count"]
@@ -132,7 +204,7 @@ class AnimationSet:
         return self.frame_count(animation_name) / _FRAMES_PER_SECOND
 
     def has_animation(self, animation_name):
-        return animation_name in _ANIMATION_ACTIONS
+        return animation_name in self._animation_actions
 
     def frame_index(
         self,
@@ -212,7 +284,7 @@ class AnimationSet:
             // self._animations["idle"]["rows"]
         )
         foot_offset = (
-            _IDLE_FOOT_OFFSET_PIXELS * draw_height / cell_height
+            self._idle_foot_offset_pixels * draw_height / cell_height
         )
         return ground_y + draw_height / 2 - foot_offset
 

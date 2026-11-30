@@ -36,7 +36,6 @@ from mode.train_stage.player import Player
 
 
 _stage_image = None
-_batman_idle_image = None
 _players = None
 _hud = None
 _stage_width = 0.0
@@ -59,7 +58,7 @@ _STAGE_FLOOR_SOURCE_Y = 438
 
 
 def init():
-    global _stage_image, _batman_idle_image, _players, _hud
+    global _stage_image, _players, _hud
     global _stage_width, _camera_offset, _camera_y_offset
     global _last_update_time
     global _match_result_started_at, _match_result_loser_number
@@ -87,19 +86,21 @@ def init():
         game_state.player1_character,
         game_state.player2_character,
     )
-    animations = None
+    character_animations = {}
     if "superman" in characters:
-        character_dir = game_config.RESOURCE_DIR / "character" / "superman"
-        animations = AnimationSet.load(character_dir)
-    _batman_idle_image = None
+        character_dir = (
+            game_config.RESOURCE_DIR / "character" / "superman"
+        )
+        character_animations["superman"] = AnimationSet.load(character_dir)
     if "batman" in characters:
-        batman_idle_path = (
+        character_dir = (
             game_config.RESOURCE_DIR
             / "character"
             / "batman"
-            / "batman_idle.png"
         )
-        _batman_idle_image = load_image(str(batman_idle_path))
+        character_animations["batman"] = AnimationSet.load_batman(
+            character_dir
+        )
 
     _players = (
         Player(
@@ -110,7 +111,7 @@ def init():
             SDLK_s,
             SDLK_w,
             1,
-            animations,
+            character_animations[characters[0]],
             ground_y,
             _stage_width,
             light_attack_key=SDLK_f,
@@ -120,11 +121,6 @@ def init():
             wind_attack_key=SDLK_2,
             fly_attack_key=SDLK_3,
             special_attack_key_labels=("1", "2", "3"),
-            idle_image=(
-                _batman_idle_image
-                if characters[0] == "batman"
-                else None
-            ),
         ),
         Player(
             characters[1],
@@ -134,7 +130,7 @@ def init():
             SDLK_l,
             SDLK_o,
             -1,
-            animations,
+            character_animations[characters[1]],
             ground_y,
             _stage_width,
             flip_horizontal=True,
@@ -145,11 +141,6 @@ def init():
             wind_attack_key=SDLK_9,
             fly_attack_key=SDLK_0,
             special_attack_key_labels=("8", "9", "0"),
-            idle_image=(
-                _batman_idle_image
-                if characters[1] == "batman"
-                else None
-            ),
         ),
     )
     _hud = HUD()
@@ -157,13 +148,12 @@ def init():
 
 
 def finish():
-    global _stage_image, _batman_idle_image, _players, _hud
+    global _stage_image, _players, _hud
     global _stage_width, _camera_offset
     global _camera_y_offset
     global _match_result_started_at, _match_result_loser_number
     global _match_result_winner_number
     _stage_image = None
-    _batman_idle_image = None
     _players = None
     _hud = None
     _stage_width = 0.0

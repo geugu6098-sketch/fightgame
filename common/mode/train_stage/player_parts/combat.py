@@ -10,7 +10,7 @@ from mode.train_stage.player_parts.constants import (
 class CombatMixin:
     def get_hurtboxes(self, current_time):
         """Get hurtboxes in world coordinates for the current animation frame."""
-        if self.character != "superman" or self.animations is None:
+        if self.animations is None:
             return []
 
         animation_name, frame_index = self.get_current_animation_and_frame(
@@ -160,7 +160,6 @@ class CombatMixin:
                 self.start_attack("fly", current_time)
             elif (
                 event.key == self.jump_key
-                and self.character == "superman"
                 and self.animations is not None
                 and not self.is_jump_active(current_time)
             ):

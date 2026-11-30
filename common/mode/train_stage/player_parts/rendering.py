@@ -1,6 +1,4 @@
 from mode.train_stage.player_parts.constants import (
-    _BATMAN_IDLE_FOOT_OFFSET_PIXELS,
-    _BATMAN_IDLE_FRAME_RATE,
     _BATMAN_IDLE_VISIBLE_HEIGHT_PIXELS,
     _BATMAN_REFERENCE_HEIGHT_CM,
     _HIT_FLASH_DURATION,
@@ -13,7 +11,7 @@ from mode.train_stage.player_parts.constants import (
 class RenderingMixin:
     def get_current_animation_and_frame(self, current_time):
         """Get the current animation name and frame index."""
-        if self.character != "superman" or self.animations is None:
+        if self.animations is None:
             return None, None
 
         if self.health <= 0:
@@ -107,19 +105,13 @@ class RenderingMixin:
             return "idle", None
 
     def draw(self, current_time, camera_offset=0, camera_y_offset=0):
-        if self.character == "batman":
-            self._draw_batman_idle(
-                current_time,
-                camera_offset,
-                camera_y_offset,
-            )
-            return
-        if self.character != "superman" or self.animations is None:
+        if self.animations is None:
             return
 
+        draw_height = self._draw_height()
         center_y = self.animations.grounded_center_y(
             self.ground_y,
-            _PLAYER_HEIGHT,
+            draw_height,
         ) + self.jump_offset(current_time) - camera_y_offset
         if self.health <= 0:
             if (
@@ -237,7 +229,7 @@ class RenderingMixin:
             animation_name,
             int(self.x - camera_offset),
             center_y,
-            _PLAYER_HEIGHT,
+            draw_height,
             flip_horizontal=self.flip_horizontal,
             frame_index=frame_index,
             color_mod=color_mod,
@@ -252,58 +244,16 @@ class RenderingMixin:
                 camera_offset,
             )
 
-    def _draw_batman_idle(
-        self,
-        current_time,
-        camera_offset,
-        camera_y_offset,
-    ):
-        frame_height = self.idle_image.h
-        frame_width = frame_height
-        frame_index = (
-            int(current_time * _BATMAN_IDLE_FRAME_RATE)
-            % self._idle_frame_count
-        )
-        draw_height = round(
-            _PLAYER_HEIGHT
-            * _SUPERMAN_IDLE_VISIBLE_HEIGHT_PIXELS
-            / _BATMAN_IDLE_VISIBLE_HEIGHT_PIXELS
-            * _BATMAN_REFERENCE_HEIGHT_CM
-            / _SUPERMAN_REFERENCE_HEIGHT_CM
-        )
-        draw_width = frame_width * draw_height // frame_height
-        center_y = (
-            self.ground_y
-            + draw_height / 2
-            - _BATMAN_IDLE_FOOT_OFFSET_PIXELS
-            * draw_height
-            / frame_height
-            - camera_y_offset
-        )
-        draw_args = (
-            frame_index * frame_width,
-            0,
-            frame_width,
-            frame_height,
-        )
-        draw_position = (
-            int(self.x - camera_offset),
-            center_y,
-            draw_width,
-            draw_height,
-        )
-        if self.flip_horizontal:
-            self.idle_image.clip_composite_draw(
-                *draw_args,
-                0,
-                "h",
-                *draw_position,
+    def _draw_height(self):
+        if self.character == "batman":
+            return round(
+                _PLAYER_HEIGHT
+                * _SUPERMAN_IDLE_VISIBLE_HEIGHT_PIXELS
+                / _BATMAN_IDLE_VISIBLE_HEIGHT_PIXELS
+                * _BATMAN_REFERENCE_HEIGHT_CM
+                / _SUPERMAN_REFERENCE_HEIGHT_CM
             )
-        else:
-            self.idle_image.clip_draw(
-                *draw_args,
-                *draw_position,
-            )
+        return _PLAYER_HEIGHT
 
     def _draw_laser_projectile(
         self,

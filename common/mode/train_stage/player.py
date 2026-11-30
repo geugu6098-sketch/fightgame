@@ -35,7 +35,6 @@ class Player(
         wind_attack_key=None,
         fly_attack_key=None,
         special_attack_key_labels=None,
-        idle_image=None,
     ):
         self.character = character
         self.x = start_x
@@ -58,16 +57,8 @@ class Player(
         )
         self.forward_direction = forward_direction
         self.animations = animations
-        self.idle_image = idle_image
-        self._idle_frame_count = 0
-        if idle_image is not None:
-            if idle_image.h <= 0 or idle_image.w % idle_image.h:
-                raise ValueError(
-                    "Idle sprite sheets must contain square frames."
-                )
-            self._idle_frame_count = idle_image.w // idle_image.h
-        if character == "batman" and self._idle_frame_count == 0:
-            raise ValueError("Batman requires an idle sprite sheet.")
+        if character == "batman" and animations is None:
+            raise ValueError("Batman requires an animation set.")
         self.ground_y = ground_y
         self.x_min = _PLAYER_X_MIN
         self.x_max = world_width - _PLAYER_X_MIN
@@ -105,7 +96,7 @@ class Player(
         self._hit_flash_timer = 0.0
 
     def update(self, elapsed_time, current_time):
-        if self.character != "superman" or self.animations is None:
+        if self.animations is None:
             return
         if self.health <= 0:
             return
