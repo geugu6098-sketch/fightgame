@@ -53,11 +53,11 @@ _match_result_started_at = None
 _match_result_loser_number = None
 _match_result_winner_number = None
 _last_update_time = 0.0
+_STAGE_SIZE_MULTIPLIER = 1.5
 _PLAYER_START_X = round(180 * game_config.SCREEN_SCALE)
 _PLAYER_COLLISION_DISTANCE = round(120 * game_config.SCREEN_SCALE)
 _CAMERA_FRAME_MARGIN = round(40 * game_config.SCREEN_SCALE)
-_CAMERA_MIN_ZOOM = 0.25
-_STAGE_SIZE_MULTIPLIER = 1.5
+_CAMERA_MIN_ZOOM = min(1.0, 1 / _STAGE_SIZE_MULTIPLIER)
 _MATCH_KO_DISPLAY_DURATION = 3.0
 # Horizontal floor grid line in train_stage.png, measured from the top.
 _STAGE_FLOOR_SOURCE_Y = 438
@@ -243,7 +243,13 @@ def _update_camera(current_time):
         )
     else:
         _camera_offset = center_x - view_width / 2
-    _camera_y_offset = center_y - view_height / 2
+    _camera_y_offset = max(
+        0.0,
+        min(
+            center_y - view_height / 2,
+            max(0.0, _stage_height - view_height),
+        ),
+    )
 
 
 def _draw_stage_background():
@@ -275,6 +281,36 @@ def _set_player_distance(
         ),
     )
     right_player.x = left_player.x + distance
+
+
+def _resolve_camera_distance(previous_positions):
+    left_player, right_player = sorted(
+        _players,
+        key=lambda player: player.x,
+    )
+    max_visible_width = (
+        game_config.SCREEN_WIDTH - 2 * _CAMERA_FRAME_MARGIN
+    ) / _CAMERA_MIN_ZOOM
+    player_half_widths = (
+        left_player._draw_height() + right_player._draw_height()
+    ) / 2
+    max_distance = max(0.0, max_visible_width - player_half_widths)
+    if right_player.x - left_player.x <= max_distance:
+        return
+    left_index = _players.index(left_player)
+    right_index = _players.index(right_player)
+    left_outward_movement = max(
+        0.0,
+        previous_positions[left_index] - left_player.x,
+    )
+    right_outward_movement = max(
+        0.0,
+        right_player.x - previous_positions[right_index],
+    )
+    if left_outward_movement >= right_outward_movement:
+        left_player.x = right_player.x - max_distance
+    else:
+        right_player.x = left_player.x + max_distance
 
 
 def _players_vertically_separated(current_time):
@@ -555,6 +591,7 @@ def handle_events():
         player.update_special_projectile(current_time)
     _move_fly_attacks(elapsed_time, current_time)
     _resolve_player_collision(previous_positions, current_time)
+    _resolve_camera_distance(previous_positions)
     _update_player_facing()
     _resolve_attacks(current_time)
     _update_player_facing()
