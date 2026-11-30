@@ -38,6 +38,10 @@ from mode.train_stage.player_parts.constants import (
     _BATMOBILE_DRAW_WIDTH,
     _JUMP_HEAD_CLEARANCE,
 )
+from mode.train_stage.pixel_collision import (
+    pixel_collision_contact_distance,
+    pixel_collision_penetration,
+)
 
 
 _stage_image = None
@@ -262,27 +266,6 @@ def _draw_stage_background():
     )
 
 
-def _set_player_distance(
-    center_x,
-    distance,
-    left_player=None,
-    right_player=None,
-):
-    if left_player is None or right_player is None:
-        left_player, right_player = sorted(
-            _players,
-            key=lambda player: player.x,
-        )
-    left_player.x = max(
-        left_player.x_min,
-        min(
-            center_x - distance / 2,
-            right_player.x_max - distance,
-        ),
-    )
-    right_player.x = left_player.x + distance
-
-
 def _resolve_camera_distance(previous_positions):
     left_player, right_player = sorted(
         _players,
@@ -313,49 +296,42 @@ def _resolve_camera_distance(previous_positions):
         right_player.x = left_player.x + max_distance
 
 
-def _players_vertically_separated(current_time):
-    player1, player2 = _players
-    player1_jump = player1.jump_offset(current_time)
-    player2_jump = player2.jump_offset(current_time)
-    return (
-        player1_jump - player2_jump >= player2._draw_height()
-        or player2_jump - player1_jump >= player1._draw_height()
-    )
-
-
 def _resolve_player_collision(previous_positions, current_time):
-    player1, player2 = _players
-    if abs(player2.x - player1.x) >= _PLAYER_COLLISION_DISTANCE:
+    penetration = pixel_collision_penetration(
+        _players[0],
+        _players[1],
+        current_time,
+    )
+    if penetration <= 0:
         return
 
-    if _players_vertically_separated(current_time):
-        return
-
-    if previous_positions[0] < previous_positions[1] or (
-        previous_positions[0] == previous_positions[1]
-        and player1.x < player2.x
-    ):
-        left_player, right_player = player1, player2
-        left_movement = player1.x - previous_positions[0]
-        right_movement = player2.x - previous_positions[1]
-    else:
-        left_player, right_player = player2, player1
-        left_movement = player2.x - previous_positions[1]
-        right_movement = player1.x - previous_positions[0]
-
-    center_x = (player1.x + player2.x) / 2
+    left_player, right_player = sorted(
+        _players,
+        key=lambda player: player.x,
+    )
+    left_index = _players.index(left_player)
+    right_index = _players.index(right_player)
+    left_movement = left_player.x - previous_positions[left_index]
+    right_movement = right_player.x - previous_positions[right_index]
     if left_movement > 0 and right_movement < 0:
-        center_x = (left_player.x + right_player.x) / 2
+        left_correction = penetration / 2
+        right_correction = penetration / 2
     elif left_movement > 0:
-        center_x = right_player.x - _PLAYER_COLLISION_DISTANCE / 2
+        left_correction = penetration
+        right_correction = 0.0
     elif right_movement < 0:
-        center_x = left_player.x + _PLAYER_COLLISION_DISTANCE / 2
-
-    _set_player_distance(
-        center_x,
-        _PLAYER_COLLISION_DISTANCE,
-        left_player,
-        right_player,
+        left_correction = 0.0
+        right_correction = penetration
+    else:
+        left_correction = penetration / 2
+        right_correction = penetration / 2
+    left_player.x = max(
+        left_player.x_min,
+        left_player.x - left_correction,
+    )
+    right_player.x = min(
+        right_player.x_max,
+        right_player.x + right_correction,
     )
 
 
@@ -499,6 +475,14 @@ def _resolve_attacks(current_time):
         distance = (
             defender.x - attacker.x
         ) * attacker.forward_direction
+        pixel_contact_distance = pixel_collision_contact_distance(
+            attacker,
+            defender,
+            current_time,
+        )
+        if pixel_contact_distance > 0:
+            # Keep attack reach consistent with the new pixel-based contact.
+            distance -= pixel_contact_distance - _PLAYER_COLLISION_DISTANCE
         if not 0 <= distance <= attack.range:
             continue
 

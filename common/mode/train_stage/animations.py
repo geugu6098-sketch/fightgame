@@ -4,6 +4,7 @@ import math
 from pico2d import SDL_SetTextureColorMod, draw_line, get_time, load_image
 
 import game_config
+from mode.train_stage.pixel_collision import load_frame_opaque_runs
 from mode.train_stage.player_parts.constants import (
     _BATMAN_IDLE_FOOT_OFFSET_PIXELS,
     _JUMP_HEAD_CLEARANCE,
@@ -198,6 +199,14 @@ class AnimationSet:
                 "frame_count": frame_count,
                 "hitboxes_by_frame": hitboxes_by_frame,
                 "hurtboxes_by_frame": hurtboxes_by_frame,
+                "opaque_runs": load_frame_opaque_runs(
+                    character_dir / spec["image"],
+                    image.w,
+                    image.h,
+                    columns,
+                    rows,
+                    frame_count,
+                ),
             }
         return cls(animations)
 
@@ -220,6 +229,14 @@ class AnimationSet:
                 "frame_count": _BATMAN_FRAME_COUNT,
                 "hitboxes_by_frame": {},
                 "hurtboxes_by_frame": hurtboxes_by_frame,
+                "opaque_runs": load_frame_opaque_runs(
+                    character_dir / image_name,
+                    image.w,
+                    image.h,
+                    _BATMAN_FRAME_COUNT,
+                    1,
+                    _BATMAN_FRAME_COUNT,
+                ),
             }
         batmobile_image = load_image(
             str(character_dir / "batman_batmobile.png")
@@ -277,6 +294,10 @@ class AnimationSet:
         animation = self._animation(animation_name)
         hurtboxes_by_frame = animation.get("hurtboxes_by_frame", {})
         return hurtboxes_by_frame.get(frame_index, hurtboxes_by_frame.get(0, []))
+
+    def get_opaque_runs(self, animation_name, frame_index):
+        animation = self._animation(animation_name)
+        return animation["opaque_runs"][frame_index]
 
     def jump_duration(self):
         return _JUMP_DURATION
