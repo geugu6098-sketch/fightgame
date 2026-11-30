@@ -23,6 +23,7 @@ _exit_button_font = None
 _hovered_character_button_index = None
 _player1_button_index = None
 _player2_button_index = None
+_last_cancelled_player2_button_index = None
 _CHARACTER_IDS = ("superman", "batman")
 _CHARACTER_LABELS = ("슈퍼맨", "배트맨")
 
@@ -61,11 +62,13 @@ def init():
     global _exit_button_image, _exit_button_font
     global _hovered_character_button_index
     global _player1_button_index, _player2_button_index
+    global _last_cancelled_player2_button_index
     game_state.player1_character = None
     game_state.player2_character = None
     _hovered_character_button_index = None
     _player1_button_index = None
     _player2_button_index = None
+    _last_cancelled_player2_button_index = None
     image_path = game_config.RESOURCE_DIR / "screen" / "main_select.png"
     _character_select_image = load_image(str(image_path))
     button_path = game_config.RESOURCE_DIR / "screen" / "character_select_button.png"
@@ -100,6 +103,7 @@ def finish():
     global _exit_button_image, _exit_button_font
     global _hovered_character_button_index
     global _player1_button_index, _player2_button_index
+    global _last_cancelled_player2_button_index
     _character_select_image = None
     _character_button_image = None
     _superman_logo = None
@@ -111,6 +115,7 @@ def finish():
     _hovered_character_button_index = None
     _player1_button_index = None
     _player2_button_index = None
+    _last_cancelled_player2_button_index = None
 
 
 def _is_character_button_clicked(event, button_index):
@@ -145,6 +150,7 @@ def _is_decision_button_clicked(event):
 def handle_events():
     global _hovered_character_button_index
     global _player1_button_index, _player2_button_index
+    global _last_cancelled_player2_button_index
     for event in get_events():
         if event.type == SDL_QUIT:
             return "quit"
@@ -162,21 +168,41 @@ def handle_events():
                     _hovered_character_button_index = button_index
                     break
         if menu_ui.exit_button_clicked(event):
-            return "select"
+            return "game"
         for button_index, character_id in enumerate(_CHARACTER_IDS):
             if not _is_character_button_clicked(event, button_index):
                 continue
-            if game_state.play_mode == game_state.PLAY_MODE_SOLO:
-                game_state.player1_character = character_id
-                game_state.player2_character = "superman"
-                _player1_button_index = button_index
-                _player2_button_index = _CHARACTER_IDS.index("superman")
+            if (
+                _last_cancelled_player2_button_index == button_index
+                and _player1_button_index == button_index
+                and _player2_button_index is None
+            ):
+                game_state.player1_character = None
+                _player1_button_index = None
+                _last_cancelled_player2_button_index = None
+            elif _player2_button_index == button_index:
+                game_state.player2_character = None
+                _player2_button_index = None
+                _last_cancelled_player2_button_index = (
+                    button_index
+                    if _player1_button_index == button_index
+                    else None
+                )
+            elif (
+                _player1_button_index == button_index
+                and _player2_button_index is not None
+            ):
+                game_state.player1_character = None
+                _player1_button_index = None
+                _last_cancelled_player2_button_index = None
             elif game_state.player1_character is None:
                 game_state.player1_character = character_id
                 _player1_button_index = button_index
+                _last_cancelled_player2_button_index = None
             elif game_state.player2_character is None:
                 game_state.player2_character = character_id
                 _player2_button_index = button_index
+                _last_cancelled_player2_button_index = None
             break
         if _is_decision_button_clicked(event):
             if (

@@ -1,6 +1,10 @@
+import game_config
+
 from mode.train_stage.player_parts.constants import (
     _BATMAN_IDLE_VISIBLE_HEIGHT_PIXELS,
     _BATMAN_REFERENCE_HEIGHT_CM,
+    _BATMOBILE_DRAW_HEIGHT,
+    _BATMOBILE_DRAW_WIDTH,
     _HIT_FLASH_DURATION,
     _PLAYER_HEIGHT,
     _SUPERMAN_IDLE_VISIBLE_HEIGHT_PIXELS,
@@ -43,7 +47,7 @@ class RenderingMixin:
             )
             return animation_name, frame_index
         elif self.attack_type is not None:
-            if self.attack_type == "laser":
+            if self.attack_type in ("laser", "batmobile"):
                 return "idle", None
             profile = self._attack_profile(self.attack_type)
             if profile is None:
@@ -141,7 +145,7 @@ class RenderingMixin:
                 hold_last_frame=True,
             )
         elif self.attack_type is not None:
-            if self.attack_type == "laser":
+            if self.attack_type in ("laser", "batmobile"):
                 animation_name = "idle"
                 frame_index = None
             else:
@@ -246,6 +250,32 @@ class RenderingMixin:
                 current_time,
                 center_y,
                 camera_offset,
+            )
+        if (
+            self.attack_type == "batmobile"
+            and self._batmobile_launched
+            and self._batmobile_x is not None
+        ):
+            self.animations.draw_batmobile(
+                int(self._attack_elapsed * 8),
+                self._batmobile_x - camera_offset,
+                self.ground_y
+                - camera_y_offset
+                + _BATMOBILE_DRAW_HEIGHT / 2,
+                _BATMOBILE_DRAW_WIDTH,
+                _BATMOBILE_DRAW_HEIGHT,
+                flip_horizontal=self.forward_direction < 0,
+            )
+        if (
+            self.attack_type == "batring"
+            and self._batring_launched
+            and self._batring_x is not None
+            and self._batring_started_at is not None
+        ):
+            self.animations.draw_batring_projectile(
+                self._batring_x - camera_offset,
+                self.batring_projectile_y(current_time) - camera_y_offset,
+                current_time - self._batring_started_at,
             )
 
     def _draw_height(self):

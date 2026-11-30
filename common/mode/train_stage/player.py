@@ -1,4 +1,8 @@
-from mode.train_stage.combat import MAX_HEALTH, SPECIAL_ATTACKS
+from mode.train_stage.combat import (
+    BATMAN_SPECIAL_ATTACKS,
+    MAX_HEALTH,
+    SPECIAL_ATTACKS,
+)
 from mode.train_stage.player_parts.combat import CombatMixin
 from mode.train_stage.player_parts.constants import (
     _PLAYER_MOVE_SPEED,
@@ -62,6 +66,7 @@ class Player(
         self.ground_y = ground_y
         self.x_min = _PLAYER_X_MIN
         self.x_max = world_width - _PLAYER_X_MIN
+        self.world_width = world_width
         self.flip_horizontal = flip_horizontal
         self.pressed_keys = set()
         self.jump_started_at = None
@@ -78,18 +83,33 @@ class Player(
         self._movement_animation_elapsed = 0.0
         self._attack_hit = False
         self._special_cooldown_ready_at = {
-            attack_name: 0.0 for attack_name in SPECIAL_ATTACKS
+            attack_name: 0.0
+            for attack_name in (
+                set(SPECIAL_ATTACKS) | set(BATMAN_SPECIAL_ATTACKS)
+            )
         }
         self._laser_projectile_x = None
         self._laser_projectile_previous_x = None
         self._laser_projectile_updated_at = None
         self._laser_projectile_started_at = None
         self._laser_projectile_launched = False
+        self._batring_x = None
+        self._batring_previous_x = None
+        self._batring_updated_at = None
+        self._batring_started_at = None
+        self._batring_launched = False
+        self._batring_range_exhausted = False
+        self._batmobile_x = None
+        self._batmobile_previous_x = None
+        self._batmobile_updated_at = None
+        self._batmobile_launched = False
         self.hit_started_at = None
         self.ko_started_at = None
         self._burn_started_at = None
         self._burn_ends_at = None
         self._burn_next_damage_at = None
+        self._bleed_ends_at = None
+        self._bleed_next_damage_at = None
         self._active_statuses = {}
         self._status_sequence = 0
         self.health = MAX_HEALTH
@@ -102,6 +122,7 @@ class Player(
             return
         self._update_statuses(current_time)
         self._update_burn(current_time)
+        self._update_bleed(current_time)
         if self.health <= 0:
             return
         self._movement_animation_elapsed += (
@@ -127,6 +148,8 @@ class Player(
             self._attack_last_updated_at = None
             self._attack_hit = False
             self._clear_laser_projectile()
+            self._clear_batring_projectile()
+            self._clear_batmobile()
         if self.is_jump_active(current_time):
             return
         if self.attack_type is not None:

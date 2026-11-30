@@ -40,8 +40,12 @@ class StatusEffectsMixin:
             self._attack_elapsed = 0.0
             self._attack_last_updated_at = None
             self._clear_laser_projectile()
+            self._clear_batring_projectile()
+            self._clear_batmobile()
             self._clear_burn()
             self._active_statuses.clear()
+            self._bleed_ends_at = None
+            self._bleed_next_damage_at = None
             self.hit_started_at = None
             self.jump_started_at = None
             self._jump_elapsed = 0.0
@@ -72,6 +76,9 @@ class StatusEffectsMixin:
             current_time + duration,
             self._status_sequence,
         )
+        if status == "bleed":
+            self._bleed_ends_at = current_time + duration
+            self._bleed_next_damage_at = current_time + 1.0
         self._status_sequence += 1
 
     def _update_statuses(self, current_time):
@@ -145,3 +152,22 @@ class StatusEffectsMixin:
                 return
         if current_time >= self._burn_ends_at:
             self._clear_burn()
+
+    def _update_bleed(self, current_time):
+        if (
+            self._bleed_ends_at is None
+            or self._bleed_next_damage_at is None
+        ):
+            return
+        while (
+            self._bleed_next_damage_at <= current_time
+            and self._bleed_next_damage_at <= self._bleed_ends_at
+        ):
+            self._bleed_next_damage_at += 1.0
+            self.take_damage(3, current_time, show_hit_feedback=False)
+            if self.health <= 0:
+                return
+        if current_time >= self._bleed_ends_at:
+            self._active_statuses.pop("bleed", None)
+            self._bleed_ends_at = None
+            self._bleed_next_damage_at = None

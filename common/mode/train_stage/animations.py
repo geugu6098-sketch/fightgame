@@ -1,6 +1,7 @@
 import json
+import math
 
-from pico2d import SDL_SetTextureColorMod, get_time, load_image
+from pico2d import SDL_SetTextureColorMod, draw_line, get_time, load_image
 
 import game_config
 from mode.train_stage.player_parts.constants import (
@@ -56,6 +57,10 @@ _BATMAN_ANIMATION_FILES = {
     "guard": "batman_guard.png",
     "attacked": "batman_attacked.png",
     "ko": "batman_ko.png",
+    "weak": "batman_weak.png",
+    "strong": "batman_strong.png",
+    "batring": "batman_batring.png",
+    "hook": "batman_hook.png",
 }
 _BATMAN_ANIMATION_ACTIONS = {
     "idle": "idle",
@@ -66,8 +71,14 @@ _BATMAN_ANIMATION_ACTIONS = {
     "guard": "guard",
     "attacked": "attacked",
     "ko": "ko",
+    "light_attack": "weak",
+    "heavy_attack": "strong",
+    "batring": "batring",
+    "hook": "hook",
+    "batmobile": "idle",
 }
 _BATMAN_FRAME_COUNT = 9
+_BATMOBILE_FRAME_COUNT = 9
 _BATMAN_HURTBOX = {
     "x": 34,
     "y": 12,
@@ -82,6 +93,7 @@ class AnimationSet:
         animations,
         animation_actions=None,
         idle_foot_offset_pixels=_IDLE_FOOT_OFFSET_PIXELS,
+        auxiliary_images=None,
     ):
         self._animation_actions = (
             _ANIMATION_ACTIONS
@@ -99,6 +111,7 @@ class AnimationSet:
                 "Animation set does not match its available assets."
             )
         self._idle_foot_offset_pixels = idle_foot_offset_pixels
+        self._auxiliary_images = auxiliary_images or {}
 
     @classmethod
     def load(cls, character_dir):
@@ -188,10 +201,18 @@ class AnimationSet:
                 "hitboxes_by_frame": {},
                 "hurtboxes_by_frame": hurtboxes_by_frame,
             }
+        batmobile_image = load_image(
+            str(character_dir / "batman_batmobile.png")
+        )
+        if batmobile_image.w % _BATMOBILE_FRAME_COUNT:
+            raise RuntimeError(
+                "Batman Batmobile sprite sheet has invalid dimensions."
+            )
         return cls(
             animations,
             animation_actions=_BATMAN_ANIMATION_ACTIONS,
             idle_foot_offset_pixels=_BATMAN_IDLE_FOOT_OFFSET_PIXELS,
+            auxiliary_images={"batmobile": batmobile_image},
         )
 
     def _animation(self, animation_name):
@@ -347,6 +368,107 @@ class AnimationSet:
         finally:
             if color_mod != (255, 255, 255):
                 SDL_SetTextureColorMod(image.texture, 255, 255, 255)
+
+    def draw_batmobile(
+        self,
+        frame_index,
+        center_x,
+        center_y,
+        draw_width,
+        draw_height,
+        flip_horizontal=False,
+    ):
+        image = self._auxiliary_images["batmobile"]
+        cell_width = image.w // _BATMOBILE_FRAME_COUNT
+        cell_height = image.h
+        frame_left = frame_index % _BATMOBILE_FRAME_COUNT * cell_width
+        source_bottom = image.h - cell_height
+        if flip_horizontal:
+            image.clip_composite_draw(
+                frame_left,
+                source_bottom,
+                cell_width,
+                cell_height,
+                0,
+                "h",
+                center_x,
+                center_y,
+                draw_width,
+                draw_height,
+            )
+        else:
+            image.clip_draw(
+                frame_left,
+                source_bottom,
+                cell_width,
+                cell_height,
+                center_x,
+                center_y,
+                draw_width,
+                draw_height,
+            )
+
+    def draw_batring_projectile(self, center_x, center_y, elapsed):
+        half_width = 22 * game_config.SCREEN_SCALE
+        half_height = 14 * game_config.SCREEN_SCALE
+        rotation = elapsed * 18
+        cosine = math.cos(rotation)
+        sine = math.sin(rotation)
+        shape = (
+            (-1.0, 0.0),
+            (-0.55, 0.12),
+            (-0.36, 0.55),
+            (-0.08, 0.2),
+            (0.0, 0.38),
+            (0.08, 0.2),
+            (0.36, 0.55),
+            (0.55, 0.12),
+            (1.0, 0.0),
+            (0.55, -0.12),
+            (0.36, -0.55),
+            (0.08, -0.2),
+            (0.0, -0.38),
+            (-0.08, -0.2),
+            (-0.36, -0.55),
+            (-0.55, -0.12),
+        )
+        points = []
+        for x, y in shape:
+            x *= half_width
+            y *= half_height
+            points.append((
+                center_x + x * cosine - y * sine,
+                center_y + x * sine + y * cosine,
+            ))
+        for index, start in enumerate(points):
+            end = points[(index + 1) % len(points)]
+            draw_line(
+                start[0],
+                start[1],
+                end[0],
+                end[1],
+                28,
+                42,
+                64,
+            )
+            draw_line(
+                start[0],
+                start[1] + 1,
+                end[0],
+                end[1] + 1,
+                205,
+                218,
+                232,
+            )
+        draw_line(
+            center_x - 4 * game_config.SCREEN_SCALE,
+            center_y,
+            center_x + 4 * game_config.SCREEN_SCALE,
+            center_y,
+            255,
+            198,
+            72,
+        )
 
     def animation_cell_height(self, animation_name):
         animation = self._animation(animation_name)

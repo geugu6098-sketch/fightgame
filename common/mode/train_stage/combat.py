@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Optional
 
 import game_config
 
@@ -29,6 +30,9 @@ class AttackProfile:
     cooldown: float = 0.0
     movement_speed: float = 0.0
     knockback_distance: float = 0.0
+    projectile_speed: float = 0.0
+    status_effect: Optional[str] = None
+    pull_distance: float = 0.0
 
     @property
     def duration(self):
@@ -47,6 +51,26 @@ ATTACKS = {
     "heavy": AttackProfile(
         "heavy_attack",
         damage=80,
+        range=round(240 * game_config.SCREEN_SCALE),
+        startup=0.625,
+        active=0.125,
+        recovery=0.375,
+        knockback_distance=round(45 * game_config.SCREEN_SCALE),
+    ),
+}
+
+BATMAN_ATTACKS = {
+    "light": AttackProfile(
+        "light_attack",
+        damage=40,
+        range=round(150 * game_config.SCREEN_SCALE),
+        startup=0.125,
+        active=0.625,
+        recovery=0.375,
+    ),
+    "heavy": AttackProfile(
+        "heavy_attack",
+        damage=60,
         range=round(240 * game_config.SCREEN_SCALE),
         startup=0.625,
         active=0.125,
@@ -84,5 +108,39 @@ SPECIAL_ATTACKS = {
         cooldown=8.0,
         movement_speed=round(1000 * game_config.SCREEN_SCALE),
         knockback_distance=round(180 * game_config.SCREEN_SCALE),
+    ),
+}
+
+BATMAN_SPECIAL_ATTACKS = {
+    "batring": AttackProfile(
+        "batring",
+        damage=40,
+        range=round(700 * game_config.SCREEN_SCALE),
+        startup=0.25,
+        active=0.5,
+        recovery=0.375,
+        cooldown=4.0,
+        projectile_speed=round(1800 * game_config.SCREEN_SCALE),
+        status_effect="bleed",
+    ),
+    "hook": AttackProfile(
+        "hook",
+        damage=60,
+        range=round(1800 * game_config.SCREEN_SCALE),
+        startup=0.25,
+        active=0.5,
+        recovery=0.5,
+        cooldown=6.0,
+        pull_distance=round(1000 * game_config.SCREEN_SCALE),
+    ),
+    "batmobile": AttackProfile(
+        "batmobile",
+        damage=140,
+        range=round(2500 * game_config.SCREEN_SCALE),
+        startup=0.35,
+        active=4.0,
+        recovery=0.25,
+        cooldown=12.0,
+        projectile_speed=round(1100 * game_config.SCREEN_SCALE),
     ),
 }

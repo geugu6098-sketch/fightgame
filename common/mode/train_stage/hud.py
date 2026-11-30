@@ -24,7 +24,6 @@ _ABILITY_BUTTON_GAP = round(12 * game_config.SCREEN_SCALE)
 _ABILITY_BUTTON_MARGIN = round(20 * game_config.SCREEN_SCALE)
 _ABILITY_NUMBER_FONT_SIZE = round(26 * game_config.SCREEN_SCALE)
 _ABILITY_DETAIL_FONT_SIZE = round(14 * game_config.SCREEN_SCALE)
-_ABILITY_NAMES = ("laser", "wind", "fly")
 _CHARACTER_LABELS = {
     "superman": ("슈퍼맨", 60),
     "batman": ("배트맨", 60),
@@ -108,7 +107,8 @@ class HUD:
         size = _ABILITY_BUTTON_SIZE
         step = size + _ABILITY_BUTTON_GAP
         center_y = _ABILITY_BUTTON_MARGIN + size // 2
-        for index, attack_name in enumerate(_ABILITY_NAMES):
+        attack_names = player.special_attack_names
+        for index, attack_name in enumerate(attack_names):
             if player_number == 1:
                 center_x = _ABILITY_BUTTON_MARGIN + size // 2 + index * step
             else:
@@ -116,7 +116,7 @@ class HUD:
                     game_config.SCREEN_WIDTH
                     - _ABILITY_BUTTON_MARGIN
                     - size // 2
-                    - (len(_ABILITY_NAMES) - 1 - index) * step
+                    - (len(attack_names) - 1 - index) * step
                 )
             self._name_button_image.draw(
                 center_x,

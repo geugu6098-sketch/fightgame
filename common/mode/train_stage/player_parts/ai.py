@@ -107,6 +107,24 @@ class OpponentAI:
         ):
             return None
 
+        if player.character == "batman":
+            for attack_type in player.special_attack_names:
+                profile = player._attack_profile(attack_type)
+                if (
+                    profile is not None
+                    and distance <= profile.range
+                    and player.get_special_cooldown_remaining(
+                        attack_type,
+                        current_time,
+                    ) == 0
+                ):
+                    return player.special_attack_key(attack_type)
+            if distance <= ATTACKS["heavy"].range:
+                return player.heavy_attack_key
+            if distance <= ATTACKS["light"].range:
+                return player.light_attack_key
+            return None
+
         if (
             distance <= SPECIAL_ATTACKS["fly"].range
             and player.get_special_cooldown_remaining(

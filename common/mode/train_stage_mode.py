@@ -34,6 +34,7 @@ from mode.train_stage.combat import SPECIAL_ATTACKS
 from mode.train_stage.hud import HUD
 from mode.train_stage.player import Player
 from mode.train_stage.player_parts.ai import OpponentAI
+from mode.train_stage.player_parts.constants import _BATMOBILE_DRAW_WIDTH
 
 
 _stage_image = None
@@ -297,6 +298,42 @@ def _resolve_attacks(current_time):
         if attack is None:
             continue
 
+        if attacker.attack_type == "batmobile":
+            if attacker.batmobile_projectile_reached(
+                defender.x,
+                _PLAYER_COLLISION_DISTANCE / 2
+                + _BATMOBILE_DRAW_WIDTH / 2,
+            ):
+                defender.take_damage(attack.damage, current_time)
+                attacker.mark_attack_hit()
+            continue
+
+        if attacker.attack_type == "batring":
+            projectile_y = attacker.batring_projectile_y(current_time)
+            projectile_radius = round(15 * game_config.SCREEN_SCALE)
+            batring_hit = (
+                attacker.batring_projectile_reached(
+                    defender.x,
+                    _PLAYER_COLLISION_DISTANCE / 2
+                    + round(20 * game_config.SCREEN_SCALE),
+                )
+                and any(
+                    hurtbox["bottom"] - projectile_radius
+                    <= projectile_y
+                    <= hurtbox["top"] + projectile_radius
+                    for hurtbox in defender.get_hurtboxes(current_time)
+                )
+            )
+            if batring_hit:
+                defender.take_damage(
+                    attacker.attack_damage(attack.damage, current_time),
+                    current_time,
+                )
+                if attack.status_effect is not None:
+                    defender.apply_status(attack.status_effect, current_time)
+                attacker.mark_attack_hit()
+            continue
+
         if attacker.attack_type == "laser":
             hurtboxes = defender.get_hurtboxes(current_time)
             beam_y = attacker.laser_beam_y(current_time)
@@ -349,8 +386,17 @@ def _resolve_attacks(current_time):
                 attacker.attack_damage(attack.damage, current_time),
                 current_time,
             )
-            if attacker.attack_type == "wind":
-                defender.apply_status("freeze", current_time)
+            if attack.status_effect is not None:
+                defender.apply_status(attack.status_effect, current_time)
+            if attack.pull_distance > 0:
+                pull_distance = min(
+                    attack.pull_distance,
+                    max(0.0, distance - _PLAYER_COLLISION_DISTANCE),
+                )
+                defender.apply_knockback(
+                    -pull_distance,
+                    attacker.forward_direction,
+                )
             if (
                 applied_damage > 0
                 and attack.knockback_distance > 0
@@ -428,7 +474,7 @@ def handle_events():
         _opponent_ai.update(_players[1], _players[0], current_time)
     for player in _players:
         player.update(elapsed_time, current_time)
-        player.update_laser_projectile(current_time)
+        player.update_special_projectile(current_time)
     _move_fly_attacks(elapsed_time, current_time)
     _resolve_player_collision(previous_positions)
     _resolve_attacks(current_time)
