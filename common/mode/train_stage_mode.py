@@ -33,10 +33,12 @@ from mode.train_stage.animations import AnimationSet
 from mode.train_stage.combat import SPECIAL_ATTACKS
 from mode.train_stage.hud import HUD
 from mode.train_stage.player import Player
+from mode.train_stage.player_parts.ai import OpponentAI
 
 
 _stage_image = None
 _players = None
+_opponent_ai = None
 _hud = None
 _stage_width = 0.0
 _camera_offset = 0.0
@@ -58,7 +60,7 @@ _STAGE_FLOOR_SOURCE_Y = 438
 
 
 def init():
-    global _stage_image, _players, _hud
+    global _stage_image, _players, _opponent_ai, _hud
     global _stage_width, _camera_offset, _camera_y_offset
     global _last_update_time
     global _match_result_started_at, _match_result_loser_number
@@ -143,18 +145,24 @@ def init():
             special_attack_key_labels=("8", "9", "0"),
         ),
     )
+    _opponent_ai = (
+        OpponentAI()
+        if game_state.play_mode == game_state.PLAY_MODE_SOLO
+        else None
+    )
     _hud = HUD()
     _last_update_time = get_time()
 
 
 def finish():
-    global _stage_image, _players, _hud
+    global _stage_image, _players, _opponent_ai, _hud
     global _stage_width, _camera_offset
     global _camera_y_offset
     global _match_result_started_at, _match_result_loser_number
     global _match_result_winner_number
     _stage_image = None
     _players = None
+    _opponent_ai = None
     _hud = None
     _stage_width = 0.0
     _camera_offset = 0.0
@@ -210,6 +218,13 @@ def _set_player_distance(center_x, distance):
 def _resolve_player_collision(previous_positions):
     player1, player2 = _players
     if player2.x - player1.x >= _PLAYER_COLLISION_DISTANCE:
+        return
+
+    if game_state.play_mode == game_state.PLAY_MODE_PRACTICE:
+        player1.x = max(
+            player1.x_min,
+            player2.x - _PLAYER_COLLISION_DISTANCE,
+        )
         return
 
     player1_movement = player1.x - previous_positions[0]
@@ -347,7 +362,16 @@ def _update_match_result(current_time):
             return
 
 
+def _player_is_human_controlled(index):
+    return (
+        index == 0
+        or game_state.play_mode == game_state.PLAY_MODE_VERSUS
+    )
+
+
 def _resolve_camera_distance(previous_positions):
+    if game_state.play_mode == game_state.PLAY_MODE_PRACTICE:
+        return
     player1, player2 = _players
     if player2.x - player1.x <= _MAX_PLAYER_DISTANCE:
         return
@@ -375,7 +399,9 @@ def handle_events():
         if _match_result_started_at is not None:
             continue
         event_time = get_time()
-        for player in _players:
+        for index, player in enumerate(_players):
+            if not _player_is_human_controlled(index):
+                continue
             player.handle_event(event, event_time)
 
     if _match_result_started_at is not None:
@@ -385,6 +411,8 @@ def handle_events():
     elapsed_time = max(0.0, current_time - _last_update_time)
     _last_update_time = current_time
     previous_positions = tuple(player.x for player in _players)
+    if _opponent_ai is not None:
+        _opponent_ai.update(_players[1], _players[0], current_time)
     for player in _players:
         player.update(elapsed_time, current_time)
         player.update_laser_projectile(current_time)

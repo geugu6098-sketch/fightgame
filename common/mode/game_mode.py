@@ -1,5 +1,6 @@
 from pico2d import SDL_QUIT, get_events
 
+import game_state
 import menu_ui
 
 
@@ -7,6 +8,11 @@ _menu_items = (
     ("혼자 하기", 122),
     ("같이 하기", 122),
     ("연습", 56),
+)
+_PLAY_MODES = (
+    game_state.PLAY_MODE_SOLO,
+    game_state.PLAY_MODE_VERSUS,
+    game_state.PLAY_MODE_PRACTICE,
 )
 _background_image = None
 _button_image = None
@@ -38,7 +44,12 @@ def handle_events():
             return "quit"
         if menu_ui.exit_button_clicked(event):
             return "select"
-        if menu_ui.clicked_button_index(event, len(_menu_items)) is not None:
+        clicked_index = menu_ui.clicked_button_index(
+            event,
+            len(_menu_items),
+        )
+        if clicked_index is not None:
+            game_state.play_mode = _PLAY_MODES[clicked_index]
             return "character_select"
     return None
 

@@ -166,7 +166,12 @@ def handle_events():
         for button_index, character_id in enumerate(_CHARACTER_IDS):
             if not _is_character_button_clicked(event, button_index):
                 continue
-            if game_state.player1_character is None:
+            if game_state.play_mode == game_state.PLAY_MODE_SOLO:
+                game_state.player1_character = character_id
+                game_state.player2_character = "superman"
+                _player1_button_index = button_index
+                _player2_button_index = _CHARACTER_IDS.index("superman")
+            elif game_state.player1_character is None:
                 game_state.player1_character = character_id
                 _player1_button_index = button_index
             elif game_state.player2_character is None:
