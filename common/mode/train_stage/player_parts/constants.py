@@ -3,6 +3,7 @@ import game_config
 
 __all__ = (
     "_PLAYER_HEIGHT",
+    "_JUMP_HEAD_CLEARANCE",
     "_PLAYER_MOVE_SPEED",
     "_PLAYER_X_MIN",
     "_BATMAN_IDLE_FOOT_OFFSET_PIXELS",
@@ -19,6 +20,7 @@ __all__ = (
 
 
 _PLAYER_HEIGHT = round(400 * game_config.SCREEN_SCALE)
+_JUMP_HEAD_CLEARANCE = round(8 * game_config.SCREEN_SCALE)
 _PLAYER_MOVE_SPEED = round(240 * game_config.SCREEN_SCALE)
 _PLAYER_X_MIN = round(150 * game_config.SCREEN_SCALE)
 # Sprite spans exclude Batman's cowl ears and align both characters' feet.

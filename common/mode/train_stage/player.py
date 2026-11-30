@@ -5,12 +5,16 @@ from mode.train_stage.combat import (
 )
 from mode.train_stage.player_parts.combat import CombatMixin
 from mode.train_stage.player_parts.constants import (
+    _JUMP_HEAD_CLEARANCE,
     _PLAYER_MOVE_SPEED,
     _PLAYER_X_MIN,
 )
 from mode.train_stage.player_parts.movement import MovementMixin
 from mode.train_stage.player_parts.rendering import RenderingMixin
 from mode.train_stage.player_parts.status_effects import StatusEffectsMixin
+
+
+_JUMP_MOVE_SPEED_MULTIPLIER = 2.4
 
 
 class Player(
@@ -63,6 +67,7 @@ class Player(
         self.animations = animations
         if character == "batman" and animations is None:
             raise ValueError("Batman requires an animation set.")
+        self.jump_height = self._draw_height() + _JUMP_HEAD_CLEARANCE
         self.ground_y = ground_y
         self.x_min = _PLAYER_X_MIN
         self.x_max = world_width - _PLAYER_X_MIN
@@ -162,8 +167,6 @@ class Player(
             self._clear_batring_projectile()
             self._clear_hook_projectile()
             self._clear_batmobile()
-        if self.is_jump_active(current_time):
-            return
         if self.attack_type is not None:
             return
         if self.is_guarding():
@@ -173,11 +176,30 @@ class Player(
         direction = int(self.forward_key in self.pressed_keys) - int(
             self.backward_key in self.pressed_keys
         )
+        jump_speed_multiplier = (
+            _JUMP_MOVE_SPEED_MULTIPLIER
+            if self.jump_offset(current_time) > 0
+            else 1.0
+        )
         self.x += (
             direction
             * self.forward_direction
             * _PLAYER_MOVE_SPEED
+            * jump_speed_multiplier
             * self.speed_multiplier(current_time)
             * elapsed_time
         )
         self.x = max(self.x_min, min(self.x, self.x_max))
+
+    def face_opponent(self, opponent_x):
+        if opponent_x == self.x:
+            return
+        direction = 1 if opponent_x > self.x else -1
+        if direction == self.forward_direction:
+            return
+        self.forward_key, self.backward_key = (
+            self.backward_key,
+            self.forward_key,
+        )
+        self.forward_direction = direction
+        self.flip_horizontal = direction < 0

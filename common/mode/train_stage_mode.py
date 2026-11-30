@@ -34,7 +34,10 @@ from mode.train_stage.combat import SPECIAL_ATTACKS
 from mode.train_stage.hud import HUD
 from mode.train_stage.player import Player
 from mode.train_stage.player_parts.ai import OpponentAI
-from mode.train_stage.player_parts.constants import _BATMOBILE_DRAW_WIDTH
+from mode.train_stage.player_parts.constants import (
+    _BATMOBILE_DRAW_WIDTH,
+    _JUMP_HEAD_CLEARANCE,
+)
 
 
 _stage_image = None
@@ -42,27 +45,28 @@ _players = None
 _opponent_ai = None
 _hud = None
 _stage_width = 0.0
+_stage_height = 0.0
 _camera_offset = 0.0
 _camera_y_offset = 0.0
+_camera_zoom = 1.0
 _match_result_started_at = None
 _match_result_loser_number = None
 _match_result_winner_number = None
 _last_update_time = 0.0
 _PLAYER_START_X = round(180 * game_config.SCREEN_SCALE)
 _PLAYER_COLLISION_DISTANCE = round(120 * game_config.SCREEN_SCALE)
-_PLAYER_CAMERA_MARGIN = round(130 * game_config.SCREEN_SCALE)
-_CAMERA_JUMP_FOLLOW_RATIO = 0.5
+_CAMERA_FRAME_MARGIN = round(40 * game_config.SCREEN_SCALE)
+_CAMERA_MIN_ZOOM = 0.25
+_STAGE_SIZE_MULTIPLIER = 1.5
 _MATCH_KO_DISPLAY_DURATION = 3.0
-_MAX_PLAYER_DISTANCE = (
-    game_config.SCREEN_WIDTH - 2 * _PLAYER_CAMERA_MARGIN
-)
 # Horizontal floor grid line in train_stage.png, measured from the top.
 _STAGE_FLOOR_SOURCE_Y = 438
 
 
 def init():
     global _stage_image, _players, _opponent_ai, _hud
-    global _stage_width, _camera_offset, _camera_y_offset
+    global _stage_width, _stage_height, _camera_offset, _camera_y_offset
+    global _camera_zoom
     global _last_update_time
     global _match_result_started_at, _match_result_loser_number
     global _match_result_winner_number
@@ -71,14 +75,19 @@ def init():
     _match_result_winner_number = None
     stage_path = game_config.RESOURCE_DIR / "stage" / "train_stage.png"
     _stage_image = load_image(str(stage_path))
-    stage_scale = game_config.SCREEN_HEIGHT / _stage_image.h
+    stage_scale = (
+        game_config.SCREEN_HEIGHT
+        * _STAGE_SIZE_MULTIPLIER
+        / _stage_image.h
+    )
     _stage_width = _stage_image.w * stage_scale
+    _stage_height = _stage_image.h * stage_scale
     _camera_offset = (_stage_width - game_config.SCREEN_WIDTH) / 2
     _camera_y_offset = 0.0
+    _camera_zoom = 1.0
     ground_y = (
         (_stage_image.h - _STAGE_FLOOR_SOURCE_Y)
-        * game_config.SCREEN_HEIGHT
-        / _stage_image.h
+        * stage_scale
     )
     player1_x = _camera_offset + _PLAYER_START_X
     player2_x = (
@@ -146,6 +155,12 @@ def init():
             special_attack_key_labels=("8", "9", "0"),
         ),
     )
+    _players[0].jump_height = (
+        _players[1]._draw_height() + _JUMP_HEAD_CLEARANCE
+    )
+    _players[1].jump_height = (
+        _players[0]._draw_height() + _JUMP_HEAD_CLEARANCE
+    )
     _opponent_ai = (
         OpponentAI()
         if game_state.play_mode == game_state.PLAY_MODE_SOLO
@@ -157,8 +172,9 @@ def init():
 
 def finish():
     global _stage_image, _players, _opponent_ai, _hud
-    global _stage_width, _camera_offset
+    global _stage_width, _stage_height, _camera_offset
     global _camera_y_offset
+    global _camera_zoom
     global _match_result_started_at, _match_result_loser_number
     global _match_result_winner_number
     _stage_image = None
@@ -166,90 +182,151 @@ def finish():
     _opponent_ai = None
     _hud = None
     _stage_width = 0.0
+    _stage_height = 0.0
     _camera_offset = 0.0
     _camera_y_offset = 0.0
+    _camera_zoom = 1.0
     _match_result_started_at = None
     _match_result_loser_number = None
     _match_result_winner_number = None
 
 
 def _update_camera(current_time):
-    global _camera_offset, _camera_y_offset
-    players_center = (_players[0].x + _players[1].x) / 2
-    max_offset = max(0.0, _stage_width - game_config.SCREEN_WIDTH)
-    _camera_offset = max(
-        0.0,
-        min(
-            players_center - game_config.SCREEN_WIDTH / 2,
-            max_offset,
-        ),
-    )
-    jump_height = max(
-        (
-            player.jump_offset(current_time)
-            for player in _players
-            if player.animations is not None
-        ),
-        default=0.0,
-    )
-    _camera_y_offset = jump_height * _CAMERA_JUMP_FOLLOW_RATIO
-    stage_height = game_config.SCREEN_HEIGHT + _camera_y_offset
-    ground_y = (
-        (_stage_image.h - _STAGE_FLOOR_SOURCE_Y)
-        * stage_height
-        / _stage_image.h
-        - _camera_y_offset
-    )
+    global _camera_offset, _camera_y_offset, _camera_zoom
+    player_bounds = []
     for player in _players:
-        player.ground_y = ground_y
+        draw_height = player._draw_height()
+        center_y = (
+            player.animations.grounded_center_y(
+                player.ground_y,
+                draw_height,
+            )
+            + player.jump_offset(current_time)
+        )
+        half_extent = draw_height / 2
+        player_bounds.append(
+            (
+                player.x - half_extent,
+                player.x + half_extent,
+                center_y - half_extent,
+                center_y + half_extent,
+            )
+        )
 
-
-def _set_player_distance(center_x, distance):
-    player1, player2 = _players
-    player1.x = max(
-        player1.x_min,
+    left = min(bounds[0] for bounds in player_bounds)
+    right = max(bounds[1] for bounds in player_bounds)
+    bottom = min(bounds[2] for bounds in player_bounds)
+    top = max(bounds[3] for bounds in player_bounds)
+    required_width = max(1.0, right - left)
+    available_width = (
+        game_config.SCREEN_WIDTH - 2 * _CAMERA_FRAME_MARGIN
+    )
+    _camera_zoom = max(
+        _CAMERA_MIN_ZOOM,
         min(
-            center_x - distance / 2,
-            player2.x_max - distance,
+            1.0,
+            available_width / required_width,
         ),
     )
-    player2.x = player1.x + distance
 
-
-def _resolve_player_collision(previous_positions):
-    player1, player2 = _players
-    if player2.x - player1.x >= _PLAYER_COLLISION_DISTANCE:
-        return
-
-    if game_state.play_mode == game_state.PLAY_MODE_PRACTICE:
-        player1.x = max(
-            player1.x_min,
-            player2.x - _PLAYER_COLLISION_DISTANCE,
-        )
-        return
-
-    player1_movement = player1.x - previous_positions[0]
-    player2_movement = player2.x - previous_positions[1]
-    if player1_movement > 0 and player2_movement < 0:
-        _set_player_distance(
-            (player1.x + player2.x) / 2,
-            _PLAYER_COLLISION_DISTANCE,
-        )
-    elif player1_movement > 0:
-        _set_player_distance(
-            player2.x - _PLAYER_COLLISION_DISTANCE / 2,
-            _PLAYER_COLLISION_DISTANCE,
-        )
-    elif player2_movement < 0:
-        _set_player_distance(
-            player1.x + _PLAYER_COLLISION_DISTANCE / 2,
-            _PLAYER_COLLISION_DISTANCE,
+    center_x = (left + right) / 2
+    center_y = (bottom + top) / 2
+    view_width = game_config.SCREEN_WIDTH / _camera_zoom
+    view_height = game_config.SCREEN_HEIGHT / _camera_zoom
+    if view_width <= _stage_width:
+        _camera_offset = max(
+            0.0,
+            min(
+                center_x - view_width / 2,
+                _stage_width - view_width,
+            ),
         )
     else:
-        _set_player_distance(
-            (player1.x + player2.x) / 2,
-            _PLAYER_COLLISION_DISTANCE,
+        _camera_offset = center_x - view_width / 2
+    _camera_y_offset = center_y - view_height / 2
+
+
+def _draw_stage_background():
+    image = _stage_image
+    image.draw(
+        (_stage_width / 2 - _camera_offset) * _camera_zoom,
+        (_stage_height / 2 - _camera_y_offset) * _camera_zoom,
+        _stage_width * _camera_zoom,
+        _stage_height * _camera_zoom,
+    )
+
+
+def _set_player_distance(
+    center_x,
+    distance,
+    left_player=None,
+    right_player=None,
+):
+    if left_player is None or right_player is None:
+        left_player, right_player = sorted(
+            _players,
+            key=lambda player: player.x,
         )
+    left_player.x = max(
+        left_player.x_min,
+        min(
+            center_x - distance / 2,
+            right_player.x_max - distance,
+        ),
+    )
+    right_player.x = left_player.x + distance
+
+
+def _players_vertically_separated(current_time):
+    player1, player2 = _players
+    player1_jump = player1.jump_offset(current_time)
+    player2_jump = player2.jump_offset(current_time)
+    return (
+        player1_jump - player2_jump >= player2._draw_height()
+        or player2_jump - player1_jump >= player1._draw_height()
+    )
+
+
+def _resolve_player_collision(previous_positions, current_time):
+    player1, player2 = _players
+    if abs(player2.x - player1.x) >= _PLAYER_COLLISION_DISTANCE:
+        return
+
+    if _players_vertically_separated(current_time):
+        return
+
+    if previous_positions[0] < previous_positions[1] or (
+        previous_positions[0] == previous_positions[1]
+        and player1.x < player2.x
+    ):
+        left_player, right_player = player1, player2
+        left_movement = player1.x - previous_positions[0]
+        right_movement = player2.x - previous_positions[1]
+    else:
+        left_player, right_player = player2, player1
+        left_movement = player2.x - previous_positions[1]
+        right_movement = player1.x - previous_positions[0]
+
+    center_x = (player1.x + player2.x) / 2
+    if left_movement > 0 and right_movement < 0:
+        center_x = (left_player.x + right_player.x) / 2
+    elif left_movement > 0:
+        center_x = right_player.x - _PLAYER_COLLISION_DISTANCE / 2
+    elif right_movement < 0:
+        center_x = left_player.x + _PLAYER_COLLISION_DISTANCE / 2
+
+    _set_player_distance(
+        center_x,
+        _PLAYER_COLLISION_DISTANCE,
+        left_player,
+        right_player,
+    )
+
+
+def _update_player_facing():
+    player1, player2 = _players
+    player1.face_opponent(player2.x)
+    player2.face_opponent(player1.x)
 
 
 def _vertical_overlap(rect1, rect2):
@@ -449,26 +526,6 @@ def _player_is_human_controlled(index):
     )
 
 
-def _resolve_camera_distance(previous_positions):
-    if game_state.play_mode == game_state.PLAY_MODE_PRACTICE:
-        return
-    player1, player2 = _players
-    if player2.x - player1.x <= _MAX_PLAYER_DISTANCE:
-        return
-
-    player1_movement = player1.x - previous_positions[0]
-    player2_movement = player2.x - previous_positions[1]
-    if player1_movement < 0 and player2_movement > 0:
-        center_x = (player1.x + player2.x) / 2
-    elif player1_movement < 0:
-        center_x = player2.x - _MAX_PLAYER_DISTANCE / 2
-    elif player2_movement > 0:
-        center_x = player1.x + _MAX_PLAYER_DISTANCE / 2
-    else:
-        center_x = (player1.x + player2.x) / 2
-    _set_player_distance(center_x, _MAX_PLAYER_DISTANCE)
-
-
 def handle_events():
     global _last_update_time
     for event in get_events():
@@ -497,10 +554,11 @@ def handle_events():
         player.update(elapsed_time, current_time)
         player.update_special_projectile(current_time)
     _move_fly_attacks(elapsed_time, current_time)
-    _resolve_player_collision(previous_positions)
+    _resolve_player_collision(previous_positions, current_time)
+    _update_player_facing()
     _resolve_attacks(current_time)
+    _update_player_facing()
     _update_match_result(current_time)
-    _resolve_camera_distance(previous_positions)
     _update_camera(current_time)
     return None
 
@@ -508,18 +566,18 @@ def handle_events():
 def draw():
     if _stage_image is None or _players is None or _hud is None:
         raise RuntimeError("Train stage mode has not been initialized.")
-    _stage_image.draw(
-        _stage_width / 2 - _camera_offset,
-        game_config.SCREEN_HEIGHT // 2 - _camera_y_offset / 2,
-        _stage_width,
-        game_config.SCREEN_HEIGHT + _camera_y_offset,
-    )
+    _draw_stage_background()
     current_time = get_time()
-    for player in _players:
+    players_by_height = sorted(
+        _players,
+        key=lambda player: player.jump_offset(current_time),
+    )
+    for player in players_by_height:
         player.draw(
             current_time,
             _camera_offset,
             camera_y_offset=_camera_y_offset,
+            camera_zoom=_camera_zoom,
         )
     _hud.draw(_players, current_time)
     if _match_result_started_at is not None:

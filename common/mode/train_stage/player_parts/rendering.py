@@ -112,15 +112,27 @@ class RenderingMixin:
         else:
             return "idle", None
 
-    def draw(self, current_time, camera_offset=0, camera_y_offset=0):
+    def draw(
+        self,
+        current_time,
+        camera_offset=0,
+        camera_y_offset=0,
+        camera_zoom=1.0,
+    ):
         if self.animations is None:
             return
 
-        draw_height = self._draw_height()
-        center_y = self.animations.grounded_center_y(
-            self.ground_y,
-            draw_height,
-        ) + self.jump_offset(current_time) - camera_y_offset
+        world_draw_height = self._draw_height()
+        draw_height = round(world_draw_height * camera_zoom)
+        center_y = (
+            self.animations.grounded_center_y(
+                self.ground_y,
+                world_draw_height,
+            )
+            + self.jump_offset(current_time)
+            - camera_y_offset
+        ) * camera_zoom
+        center_x = round((self.x - camera_offset) * camera_zoom)
         if self.health <= 0:
             if (
                 self.ko_started_at is not None
@@ -235,7 +247,7 @@ class RenderingMixin:
 
         self.animations.draw(
             animation_name,
-            int(self.x - camera_offset),
+            center_x,
             center_y,
             draw_height,
             flip_horizontal=self.flip_horizontal,
@@ -250,6 +262,7 @@ class RenderingMixin:
                 current_time,
                 center_y,
                 camera_offset,
+                camera_zoom,
             )
         if (
             self.attack_type == "batmobile"
@@ -258,12 +271,15 @@ class RenderingMixin:
         ):
             self.animations.draw_batmobile(
                 int(self._attack_elapsed * 8),
-                self._batmobile_x - camera_offset,
-                self.ground_y
-                - camera_y_offset
-                + _BATMOBILE_DRAW_HEIGHT / 2,
-                _BATMOBILE_DRAW_WIDTH,
-                _BATMOBILE_DRAW_HEIGHT,
+                (self._batmobile_x - camera_offset) * camera_zoom,
+                (
+                    self.ground_y
+                    + _BATMOBILE_DRAW_HEIGHT / 2
+                    - camera_y_offset
+                )
+                * camera_zoom,
+                round(_BATMOBILE_DRAW_WIDTH * camera_zoom),
+                round(_BATMOBILE_DRAW_HEIGHT * camera_zoom),
                 flip_horizontal=self.forward_direction < 0,
             )
         if (
@@ -273,14 +289,20 @@ class RenderingMixin:
             and self._batring_started_at is not None
         ):
             self.animations.draw_batring_projectile(
-                self._batring_x - camera_offset,
-                self.batring_projectile_y(current_time) - camera_y_offset,
+                (self._batring_x - camera_offset) * camera_zoom,
+                (
+                    self.batring_projectile_y(current_time)
+                    - camera_y_offset
+                )
+                * camera_zoom,
                 current_time - self._batring_started_at,
                 trail_start_x=(
-                    self._batring_previous_x - camera_offset
+                    (self._batring_previous_x - camera_offset)
+                    * camera_zoom
                     if self._batring_previous_x is not None
                     else None
                 ),
+                zoom=camera_zoom,
             )
         if (
             self.attack_type == "hook"
@@ -290,17 +312,23 @@ class RenderingMixin:
         ):
             hook_y = (
                 self.hook_projectile_y(current_time) - camera_y_offset
-            )
+            ) * camera_zoom
             muzzle_offset_x, _ = self.animations.hook_muzzle_offset(
-                draw_height,
+                world_draw_height,
                 self.forward_direction,
             )
             self.animations.draw_hook_projectile(
-                self.x
-                + round(muzzle_offset_x)
-                - camera_offset,
+                (
+                    self.x
+                    + muzzle_offset_x
+                    - camera_offset
+                )
+                * camera_zoom,
                 hook_y,
-                self._hook_projectile_x - camera_offset,
+                (
+                    self._hook_projectile_x - camera_offset
+                )
+                * camera_zoom,
                 self.forward_direction,
                 draw_height
                 / self.animations.animation_cell_height("hook"),
@@ -322,22 +350,25 @@ class RenderingMixin:
         current_time,
         center_y,
         camera_offset,
+        camera_zoom,
     ):
         origin_offset, beam_y_offset = (
-            self.animations.laser_projectile_offsets(_PLAYER_HEIGHT)
+            self.animations.laser_projectile_offsets(self._draw_height())
         )
         origin_x = (
             self.x
             + self.forward_direction * origin_offset
             - camera_offset
-        )
-        projectile_x = self._laser_projectile_x - camera_offset
+        ) * camera_zoom
+        projectile_x = (
+            self._laser_projectile_x - camera_offset
+        ) * camera_zoom
         beam_length = max(
             0.0,
             (projectile_x - origin_x) * self.forward_direction,
         )
         projectile_center_x = (origin_x + projectile_x) / 2
-        projectile_center_y = center_y + beam_y_offset
+        projectile_center_y = center_y + beam_y_offset * camera_zoom
         frame_index = self.animations.laser_projectile_frame_index(
             current_time - self._laser_projectile_started_at
         )
@@ -345,7 +376,7 @@ class RenderingMixin:
             frame_index,
             projectile_center_x,
             projectile_center_y,
-            _PLAYER_HEIGHT,
+            round(self._draw_height() * camera_zoom),
             beam_length,
             flip_horizontal=self.flip_horizontal,
         )

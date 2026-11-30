@@ -24,14 +24,14 @@ _CONTROL_ROW_SPACING = round(27 * game_config.SCREEN_SCALE)
 _CONTROL_TEXT_X_OFFSET = round(190 * game_config.SCREEN_SCALE)
 _PLAYER_CONTROLS = (
     (
-        "전진 D   /   후진 A",
+        "이동 D / A (방향에 따라 전진/후진)",
         "웅크리기 S   /   점프 W",
         "약공격 F   /   강공격 T",
         "가드 Q",
         "캐릭터별 스킬 1 / 2 / 3",
     ),
     (
-        "전진 K   /   후진 ;",
+        "이동 K / ; (방향에 따라 전진/후진)",
         "웅크리기 L   /   점프 O",
         "약공격 J   /   강공격 Y",
         "가드 P",

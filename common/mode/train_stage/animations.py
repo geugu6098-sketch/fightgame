@@ -6,13 +6,31 @@ from pico2d import SDL_SetTextureColorMod, draw_line, get_time, load_image
 import game_config
 from mode.train_stage.player_parts.constants import (
     _BATMAN_IDLE_FOOT_OFFSET_PIXELS,
+    _JUMP_HEAD_CLEARANCE,
+    _PLAYER_HEIGHT,
 )
 
 
 _FRAMES_PER_SECOND = 8
-_JUMP_TAKEOFF_FRAME_COUNT = 2
+_JUMP_PREPARATION_FRAME_COUNT = 3
 _JUMP_LANDING_FRAME_COUNT = 2
-_JUMP_HEIGHT = round(180 * game_config.SCREEN_SCALE)
+_JUMP_PREPARATION_DURATION = 0.2
+_JUMP_ASCENT_DURATION = 0.1
+_JUMP_HANG_DURATION = 0.4
+_JUMP_DESCENT_DURATION = 0.35
+_JUMP_TIME_EPSILON = 1e-9
+_JUMP_AIR_DURATION = (
+    _JUMP_ASCENT_DURATION
+    + _JUMP_HANG_DURATION
+    + _JUMP_DESCENT_DURATION
+)
+_JUMP_LANDING_HOLD_DURATION = 0.05
+_JUMP_DURATION = (
+    _JUMP_PREPARATION_DURATION
+    + _JUMP_AIR_DURATION
+    + _JUMP_LANDING_HOLD_DURATION
+)
+_JUMP_HEIGHT = _PLAYER_HEIGHT + _JUMP_HEAD_CLEARANCE
 _IDLE_FOOT_OFFSET_PIXELS = 8
 _LASER_BEAM_SOURCE_X = 90
 _LASER_BEAM_SOURCE_Y = 14
@@ -261,7 +279,7 @@ class AnimationSet:
         return hurtboxes_by_frame.get(frame_index, hurtboxes_by_frame.get(0, []))
 
     def jump_duration(self):
-        return self.animation_duration("jump")
+        return _JUMP_DURATION
 
     def is_jump_active(self, started_at, current_time):
         return (
@@ -270,36 +288,76 @@ class AnimationSet:
         )
 
     def jump_frame_index(self, started_at, current_time):
-        return self.frame_index(
-            "jump",
-            started_at,
-            current_time,
-            hold_last_frame=True,
+        if started_at is None:
+            return 0
+        frame_count = self.frame_count("jump")
+        elapsed = max(0.0, current_time - started_at)
+        landing_frame_index = max(
+            0,
+            frame_count - _JUMP_LANDING_FRAME_COUNT,
         )
+        if elapsed >= _JUMP_PREPARATION_DURATION + _JUMP_AIR_DURATION:
+            return frame_count - 1
+        if elapsed < _JUMP_PREPARATION_DURATION:
+            return min(
+                _JUMP_PREPARATION_FRAME_COUNT - 1,
+                int(
+                    elapsed
+                    * _JUMP_PREPARATION_FRAME_COUNT
+                    / _JUMP_PREPARATION_DURATION
+                ),
+            )
 
-    def jump_offset(self, started_at, current_time):
+        air_elapsed = elapsed - _JUMP_PREPARATION_DURATION
+        ascent_frame_index = min(
+            _JUMP_PREPARATION_FRAME_COUNT,
+            landing_frame_index,
+        )
+        if air_elapsed + _JUMP_TIME_EPSILON < _JUMP_ASCENT_DURATION:
+            return ascent_frame_index
+        if air_elapsed + _JUMP_TIME_EPSILON < (
+            _JUMP_ASCENT_DURATION + _JUMP_HANG_DURATION
+        ):
+            flight_frame_start = ascent_frame_index + 1
+            flight_frame_count = max(
+                1,
+                landing_frame_index - flight_frame_start,
+            )
+            progress = (
+                air_elapsed - _JUMP_ASCENT_DURATION
+            ) / _JUMP_HANG_DURATION
+            return flight_frame_start + min(
+                flight_frame_count - 1,
+                int(progress * flight_frame_count),
+            )
+        return landing_frame_index
+
+    def jump_offset(self, started_at, current_time, jump_height=_JUMP_HEIGHT):
         if started_at is None or not self.is_jump_active(
             started_at,
             current_time,
         ):
             return 0.0
         elapsed = max(0.0, current_time - started_at)
-        flight_start = _JUMP_TAKEOFF_FRAME_COUNT / _FRAMES_PER_SECOND
-        flight_duration = (
-            self.frame_count("jump")
-            - _JUMP_TAKEOFF_FRAME_COUNT
-            - _JUMP_LANDING_FRAME_COUNT
-        ) / _FRAMES_PER_SECOND
-        flight_elapsed = min(
-            flight_duration,
-            max(0.0, elapsed - flight_start),
-        )
-        initial_velocity = 4 * _JUMP_HEIGHT / flight_duration
-        gravity = 8 * _JUMP_HEIGHT / flight_duration**2
-        return (
-            initial_velocity * flight_elapsed
-            - 0.5 * gravity * flight_elapsed**2
-        )
+        if elapsed < _JUMP_PREPARATION_DURATION:
+            return 0.0
+        air_elapsed = elapsed - _JUMP_PREPARATION_DURATION
+        if air_elapsed >= _JUMP_AIR_DURATION:
+            return 0.0
+        flight_duration = _JUMP_HANG_DURATION
+        if air_elapsed < _JUMP_ASCENT_DURATION:
+            progress = air_elapsed / _JUMP_ASCENT_DURATION
+        elif air_elapsed < _JUMP_ASCENT_DURATION + flight_duration:
+            return jump_height
+        else:
+            progress = 1 - (
+                air_elapsed
+                - _JUMP_ASCENT_DURATION
+                - flight_duration
+            ) / _JUMP_DESCENT_DURATION
+        progress = max(0.0, min(progress, 1.0))
+        eased_progress = progress * progress * (3 - 2 * progress)
+        return jump_height * eased_progress
 
     def grounded_center_y(self, ground_y, draw_height):
         cell_height = (
@@ -416,9 +474,11 @@ class AnimationSet:
         center_y,
         elapsed,
         trail_start_x=None,
+        zoom=1.0,
     ):
-        half_width = 32 * game_config.SCREEN_SCALE
-        half_height = 20 * game_config.SCREEN_SCALE
+        scale = game_config.SCREEN_SCALE * zoom
+        half_width = 32 * scale
+        half_height = 20 * scale
         rotation = elapsed * 18
         cosine = math.cos(rotation)
         sine = math.sin(rotation)
@@ -457,9 +517,9 @@ class AnimationSet:
                 )
                 draw_line(
                     trail_start_x,
-                    center_y + offset * game_config.SCREEN_SCALE,
+                    center_y + offset * scale,
                     center_x,
-                    center_y + offset * game_config.SCREEN_SCALE,
+                    center_y + offset * scale,
                     *trail_color,
                 )
         min_y = math.ceil(min(point[1] for point in points))

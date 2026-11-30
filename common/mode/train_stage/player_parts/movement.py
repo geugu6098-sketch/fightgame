@@ -59,7 +59,11 @@ class MovementMixin:
 
     def jump_offset(self, current_time):
         self._advance_jump(current_time)
-        return self.animations.jump_offset(0.0, self._jump_elapsed)
+        return self.animations.jump_offset(
+            0.0,
+            self._jump_elapsed,
+            self.jump_height,
+        )
 
     def _advance_jump(self, current_time):
         if (
