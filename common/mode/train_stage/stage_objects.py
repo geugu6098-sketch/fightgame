@@ -4,54 +4,22 @@ from typing import Any, Optional
 from pico2d import load_image
 
 import game_config
-from game_balance import BALANCE
+from game_data import STAGE_OBJECTS
 import menu_ui
 
 
-_STAGE_OBJECT_DEFINITIONS = {
-    "metropolis": (
-        (
-            "Electronic_display_board.png",
-            "전자기기",
-            "electronic_display_board",
-            210,
-            64,
-            48,
-            2.0,
-            2.0,
-            160,
-        ),
-        (
-            "Explanatory_panel.png",
-            "설명판",
-            "explanatory_panel",
-            460,
-            64,
-            48,
-            2.0,
-            2.0,
-            0,
-        ),
-        ("glass.png", "유리 파편", "glass", 1180, 64, 48, 2.8, 2.8, 0),
-        ("water_tank.png", "물탱크", "water_tank", 1440, 96, 64, 2.6, 2.6, 0),
-    ),
-    "arkham": (
-        ("fire_drum.png", "화염 드럼통", "fire_drum", 330, 96, 64, 2.4, 2.4, 0),
-        ("fence.png", "철 울타리", "fence", 600, 96, 64, 3.0, 1.8, 0),
-        ("Streetlight.png", "가로등", "streetlight", 1200, 128, 128, 2.0, 2.6, 0),
-        ("poison_drum.png", "독성 드럼통", "poison_drum", 1410, 96, 64, 2.4, 2.4, 0),
-    ),
-}
-_STAGE_RESOURCE_DIRECTORIES = {
-    "metropolis": "Metropolis",
-    "arkham": "Arkham",
-}
-_INTERACTION_DISTANCE = 190 * game_config.SCREEN_SCALE
-_THROW_SPEED = 1000 * game_config.SCREEN_SCALE
-_THROW_LAUNCH_HEIGHT = 100 * game_config.SCREEN_SCALE
-_THROW_LAUNCH_VELOCITY = 300 * game_config.SCREEN_SCALE
-_THROW_GRAVITY = 450 * game_config.SCREEN_SCALE
-_THROW_ANIMATION_FPS = 12
+_THROWING = STAGE_OBJECTS["throwing"]
+_PROMPT_LAYOUT = STAGE_OBJECTS["prompt"]
+_INTERACTION_DISTANCE = (
+    _THROWING["interaction_distance"] * game_config.SCREEN_SCALE
+)
+_THROW_SPEED = _THROWING["speed"] * game_config.SCREEN_SCALE
+_THROW_LAUNCH_HEIGHT = _THROWING["launch_height"] * game_config.SCREEN_SCALE
+_THROW_LAUNCH_VELOCITY = (
+    _THROWING["launch_velocity"] * game_config.SCREEN_SCALE
+)
+_THROW_GRAVITY = _THROWING["gravity"] * game_config.SCREEN_SCALE
+_THROW_ANIMATION_FPS = _THROWING["animation_fps"]
 
 
 @dataclass
@@ -90,52 +58,41 @@ class StageObjects:
         self.world_width = world_width
         self.objects = []
         self.projectiles = []
-        definitions = _STAGE_OBJECT_DEFINITIONS.get(stage_id)
-        if definitions is None:
+        stage_config = STAGE_OBJECTS["stages"].get(stage_id)
+        if stage_config is None:
             raise ValueError("Stage has no throwable objects: {}".format(stage_id))
         object_directory = (
             game_config.RESOURCE_DIR
             / "stage"
-            / _STAGE_RESOURCE_DIRECTORIES[stage_id]
+            / stage_config["resource_directory"]
         )
-        stage_balance = BALANCE["objects"][stage_id]
-        for (
-            filename,
-            name,
-            damage_key,
-            source_x,
-            frame_width,
-            frame_height,
-            width_multiplier,
-            height_multiplier,
-            vertical_offset,
-        ) in definitions:
+        for object_config in stage_config["objects"]:
+            filename = object_config["filename"]
             image = load_image(str(object_directory / filename))
             if (
-                image.h != frame_height
-                or image.w % frame_width != 0
+                image.h != object_config["frame_height"]
+                or image.w % object_config["frame_width"] != 0
             ):
                 raise RuntimeError(
                     "Stage object sprite sheet has invalid dimensions: "
                     "{}".format(filename)
                 )
-            object_balance = stage_balance[damage_key]
             self.objects.append(
                 StageObject(
-                    name,
-                    object_balance["damage"],
-                    object_balance["status_effect"],
-                    source_x * stage_scale,
-                    frame_width,
-                    frame_height,
-                    width_multiplier,
-                    height_multiplier,
-                    vertical_offset * stage_scale,
+                    object_config["name"],
+                    object_config["damage"],
+                    object_config["status_effect"],
+                    object_config["x"] * stage_scale,
+                    object_config["frame_width"],
+                    object_config["frame_height"],
+                    object_config["width_multiplier"],
+                    object_config["height_multiplier"],
+                    object_config["vertical_offset"] * stage_scale,
                     image,
                 )
             )
         self.prompt_font = menu_ui.load_ui_font(
-            round(18 * game_config.SCREEN_SCALE)
+            round(_PROMPT_LAYOUT["font_size"] * game_config.SCREEN_SCALE)
         )
 
     def try_throw(self, player, opponent, current_time):
@@ -334,12 +291,11 @@ class StageObjects:
     def draw_prompts(
         self,
         players,
-        keys,
         camera_offset,
         camera_y_offset,
         camera_zoom,
     ):
-        for player, key in zip(players, keys):
+        for player, key in zip(players, _PROMPT_LAYOUT["key_labels"]):
             nearby_object = self._nearest_available_object(player)
             if nearby_object is None:
                 continue
@@ -352,12 +308,16 @@ class StageObjects:
                     * self.stage_scale
                     * nearby_object.height_multiplier
                     / 2
-                    + 28 * game_config.SCREEN_SCALE
+                    + _PROMPT_LAYOUT["vertical_offset"]
+                    * game_config.SCREEN_SCALE
                 )
                 - camera_y_offset
             ) * camera_zoom
             self.prompt_font.draw(
-                center_x - 48 * game_config.SCREEN_SCALE * camera_zoom,
+                center_x
+                - _PROMPT_LAYOUT["center_x_offset"]
+                * game_config.SCREEN_SCALE
+                * camera_zoom,
                 center_y,
                 "{} : 던지기".format(key),
                 (255, 255, 255),

@@ -12,8 +12,10 @@ from pico2d import (
 import game_config
 import game_state
 import menu_ui
+from game_data import UI_LAYOUT
 
 
+_OPTIONS_LAYOUT = UI_LAYOUT["options"]
 _options_image = None
 _exit_button_image = None
 _exit_button_font = None
@@ -22,9 +24,15 @@ _brightness_slider_center = (
     game_config.SCREEN_WIDTH // 2,
     game_config.SCREEN_HEIGHT // 2,
 )
-_brightness_slider_width = round(500 * game_config.SCREEN_SCALE)
-_brightness_slider_height = round(126 * game_config.SCREEN_SCALE)
-_brightness_handle_radius = round(18 * game_config.SCREEN_SCALE)
+_brightness_slider_width = round(
+    _OPTIONS_LAYOUT["slider_width"] * game_config.SCREEN_SCALE
+)
+_brightness_slider_height = round(
+    _OPTIONS_LAYOUT["slider_height"] * game_config.SCREEN_SCALE
+)
+_brightness_handle_radius = round(
+    _OPTIONS_LAYOUT["handle_radius"] * game_config.SCREEN_SCALE
+)
 _brightness_handle_min_x = (
     _brightness_slider_center[0]
     - _brightness_slider_width // 2
@@ -38,12 +46,18 @@ _brightness_handle_max_x = (
 _brightness_title_y = (
     _brightness_slider_center[1]
     + _brightness_slider_height // 2
-    + round(48 * game_config.SCREEN_SCALE)
+    + round(
+        _OPTIONS_LAYOUT["title_vertical_offset"]
+        * game_config.SCREEN_SCALE
+    )
 )
 _brightness_labels_y = (
     _brightness_slider_center[1]
     - _brightness_slider_height // 2
-    - round(30 * game_config.SCREEN_SCALE)
+    - round(
+        _OPTIONS_LAYOUT["labels_vertical_offset"]
+        * game_config.SCREEN_SCALE
+    )
 )
 
 
@@ -144,19 +158,31 @@ def draw():
         _brightness_slider_height,
     )
     _exit_button_font.draw(
-        slider_x - round(55 * game_config.SCREEN_SCALE),
+        slider_x
+        - round(
+            _OPTIONS_LAYOUT["title_x_offset"]
+            * game_config.SCREEN_SCALE
+        ),
         _brightness_title_y,
         "화면 밝기",
         (255, 255, 255),
     )
     _exit_button_font.draw(
-        _brightness_handle_min_x - round(52 * game_config.SCREEN_SCALE),
+        _brightness_handle_min_x
+        - round(
+            _OPTIONS_LAYOUT["dark_label_x_offset"]
+            * game_config.SCREEN_SCALE
+        ),
         _brightness_labels_y,
         "어두움",
         (255, 255, 255),
     )
     _exit_button_font.draw(
-        _brightness_handle_max_x + round(8 * game_config.SCREEN_SCALE),
+        _brightness_handle_max_x
+        + round(
+            _OPTIONS_LAYOUT["bright_label_x_offset"]
+            * game_config.SCREEN_SCALE
+        ),
         _brightness_labels_y,
         "밝음",
         (255, 255, 255),

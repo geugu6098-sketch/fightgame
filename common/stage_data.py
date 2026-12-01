@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+from game_data import STAGE_LAYOUT
+
 
 @dataclass(frozen=True)
 class StageDefinition:
@@ -10,26 +12,16 @@ class StageDefinition:
     floor_source_y: int
 
 
-STAGES = (
+STAGES = tuple(
     StageDefinition(
-        "train_stage",
-        "트레이닝 룸",
-        Path("stage") / "train_stage.png",
-        438,
-    ),
-    StageDefinition(
-        "metropolis",
-        "메트로폴리스",
-        Path("stage") / "Metropolis" / "Metropolis.png",
-        610,
-    ),
-    StageDefinition(
-        "arkham",
-        "아캄 수용소",
-        Path("stage") / "Arkham" / "Arkham.png",
-        610,
-    ),
+        stage["id"],
+        stage["display_name"],
+        Path(stage["image_path"]),
+        stage["floor_source_y"],
+    )
+    for stage in STAGE_LAYOUT["stages"]
 )
+GAMEPLAY_LAYOUT = STAGE_LAYOUT["gameplay"]
 
 DEFAULT_STAGE_ID = STAGES[0].stage_id
 STAGES_BY_ID = {stage.stage_id: stage for stage in STAGES}

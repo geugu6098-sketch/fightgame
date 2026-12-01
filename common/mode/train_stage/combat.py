@@ -1,10 +1,10 @@
 from dataclasses import dataclass
 from typing import Optional
 
-from game_balance import BALANCE
+from game_data import COMBAT
 
 
-MAX_HEALTH = BALANCE["max_health"]
+MAX_HEALTH = COMBAT["max_health"]
 
 
 @dataclass(frozen=True)

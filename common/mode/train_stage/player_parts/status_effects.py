@@ -1,14 +1,14 @@
 from mode.train_stage.player_parts.constants import (
     _HIT_FLASH_DURATION,
 )
-from game_balance import BALANCE
+from game_data import COMBAT, STATUS_EFFECTS
 
 
-GUARD_DAMAGE_MULTIPLIER = BALANCE["guard_damage_multiplier"]
-_BURN = BALANCE["statuses"]["burn"]
-_FREEZE = BALANCE["statuses"]["freeze"]
-_SHOCK = BALANCE["statuses"]["shock"]
-_BLEED = BALANCE["statuses"]["bleed"]
+GUARD_DAMAGE_MULTIPLIER = COMBAT["guard_damage_multiplier"]
+_BURN = STATUS_EFFECTS["burn"]
+_FREEZE = STATUS_EFFECTS["freeze"]
+_SHOCK = STATUS_EFFECTS["shock"]
+_BLEED = STATUS_EFFECTS["bleed"]
 BURN_DAMAGE_PER_SECOND = _BURN["damage_per_second"]
 BURN_DURATION = _BURN["duration"]
 BURN_ATTACK_DAMAGE_MULTIPLIER = _BURN["attack_damage_multiplier"]
@@ -18,7 +18,7 @@ SHOCK_STUN_DURATION = _SHOCK["stun_duration"]
 BLEED_DAMAGE_PER_SECOND = _BLEED["damage_per_second"]
 STATUS_DURATIONS = {
     status: values["duration"]
-    for status, values in BALANCE["statuses"].items()
+    for status, values in STATUS_EFFECTS.items()
 }
 
 

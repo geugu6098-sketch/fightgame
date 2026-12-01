@@ -10,8 +10,11 @@ from pico2d import (
 import game_config
 import game_state
 import menu_ui
+from game_data import UI_LAYOUT
 
 
+_CHARACTER_SELECT_LAYOUT = UI_LAYOUT["character_select"]
+_DECISION_BUTTON_LAYOUT = UI_LAYOUT["shared"]["decision_button"]
 _character_select_image = None
 _character_button_image = None
 _superman_logo = None
@@ -25,28 +28,37 @@ _player1_button_index = None
 _player2_button_index = None
 _last_cancelled_player2_button_index = None
 _CHARACTER_IDS = ("superman", "batman")
-_CHARACTER_LABELS = ("슈퍼맨", "배트맨")
+_CHARACTER_LABELS = tuple(
+    _CHARACTER_SELECT_LAYOUT["labels"][character_id]["text"]
+    for character_id in _CHARACTER_IDS
+)
 
 _character_button_positions = tuple(
     (
         round(x * game_config.SCREEN_SCALE),
         round(y * game_config.SCREEN_SCALE),
     )
-    for x, y in (
-        (380, 460),
-        (640, 460),
-        (900, 460),
-        (380, 245),
-        (640, 245),
-        (900, 245),
-    )
+    for x, y in _CHARACTER_SELECT_LAYOUT["button_positions"]
 )
-_character_button_size = round(200 * game_config.SCREEN_SCALE)
-_superman_logo_size = round(150 * game_config.SCREEN_SCALE)
-_player_marker_size = round(64 * game_config.SCREEN_SCALE)
-_decision_button_width = round(240 * game_config.SCREEN_SCALE)
-_decision_button_height = round(72 * game_config.SCREEN_SCALE)
-_decision_button_margin = round(12 * game_config.SCREEN_SCALE)
+_character_button_size = round(
+    _CHARACTER_SELECT_LAYOUT["button_size"] * game_config.SCREEN_SCALE
+)
+_superman_logo_size = round(
+    _CHARACTER_SELECT_LAYOUT["logo_size"] * game_config.SCREEN_SCALE
+)
+_player_marker_size = round(
+    _CHARACTER_SELECT_LAYOUT["player_marker_size"]
+    * game_config.SCREEN_SCALE
+)
+_decision_button_width = round(
+    _DECISION_BUTTON_LAYOUT["width"] * game_config.SCREEN_SCALE
+)
+_decision_button_height = round(
+    _DECISION_BUTTON_LAYOUT["height"] * game_config.SCREEN_SCALE
+)
+_decision_button_margin = round(
+    _DECISION_BUTTON_LAYOUT["margin"] * game_config.SCREEN_SCALE
+)
 _decision_button_center = (
     game_config.SCREEN_WIDTH
     - _decision_button_margin
@@ -262,7 +274,9 @@ def draw():
             _exit_button_image,
             _exit_button_font,
             _CHARACTER_LABELS[_hovered_character_button_index],
-            60,
+            _CHARACTER_SELECT_LAYOUT["labels"][
+                _CHARACTER_IDS[_hovered_character_button_index]
+            ]["width"],
         )
     menu_ui.draw_exit_button(_exit_button_image, _exit_button_font)
     decision_x, decision_y = _decision_button_center
@@ -273,7 +287,10 @@ def draw():
         _decision_button_height,
     )
     _exit_button_font.draw(
-        decision_x - round(20 * game_config.SCREEN_SCALE),
+        decision_x - round(
+            _DECISION_BUTTON_LAYOUT["label_x_offset"]
+            * game_config.SCREEN_SCALE
+        ),
         decision_y,
         "결정",
         (255, 255, 255),

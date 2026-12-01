@@ -1,4 +1,5 @@
-- 상태 효과의 지속 시간과 전투 수치는 `common/game_balance.json`에서 관리합니다.
+- 상태 효과의 지속 시간과 효과 수치는 `common/config/status_effects.json`에서 관리합니다.
+- 가드 피해 배율은 `common/config/combat.json`에서 관리합니다.
 - 화상
   - 초 당 데미지 : 10
   - 지속 시간 : 3초

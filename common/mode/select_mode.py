@@ -1,14 +1,10 @@
 from pico2d import SDL_QUIT, get_events
 
+from game_data import UI_LAYOUT
 import menu_ui
 
 
-_menu_items = (
-    ("게임하기", 112),
-    ("옵션", 56),
-    ("조작키 확인", 150),
-    ("나가기", 84),
-)
+_menu_items = tuple(UI_LAYOUT["shared"]["main_menu"]["items"])
 _background_image = None
 _button_image = None
 _button_font = None

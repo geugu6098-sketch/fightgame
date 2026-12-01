@@ -1,0 +1,135 @@
+{
+  "throwing": {
+    "interaction_distance": 190,
+    "speed": 1000,
+    "launch_height": 100,
+    "launch_velocity": 300,
+    "gravity": 450,
+    "animation_fps": 12
+  },
+  "prompt": {
+    "font_size": 18,
+    "center_x_offset": 48,
+    "vertical_offset": 28,
+    "key_labels": [
+      "E",
+      "I"
+    ]
+  },
+  "stages": {
+    "metropolis": {
+      "resource_directory": "Metropolis",
+      "objects": [
+        {
+          "id": "electronic_display_board",
+          "name": "전자기기",
+          "filename": "Electronic_display_board.png",
+          "x": 210,
+          "frame_width": 64,
+          "frame_height": 48,
+          "width_multiplier": 2.0,
+          "height_multiplier": 2.0,
+          "vertical_offset": 160,
+          "damage": 60,
+          "status_effect": "shock"
+        },
+        {
+          "id": "explanatory_panel",
+          "name": "설명판",
+          "filename": "Explanatory_panel.png",
+          "x": 460,
+          "frame_width": 64,
+          "frame_height": 48,
+          "width_multiplier": 2.0,
+          "height_multiplier": 2.0,
+          "vertical_offset": 0,
+          "damage": 50,
+          "status_effect": null
+        },
+        {
+          "id": "glass",
+          "name": "유리 파편",
+          "filename": "glass.png",
+          "x": 1180,
+          "frame_width": 64,
+          "frame_height": 48,
+          "width_multiplier": 2.8,
+          "height_multiplier": 2.8,
+          "vertical_offset": 0,
+          "damage": 70,
+          "status_effect": "bleed"
+        },
+        {
+          "id": "water_tank",
+          "name": "물탱크",
+          "filename": "water_tank.png",
+          "x": 1440,
+          "frame_width": 96,
+          "frame_height": 64,
+          "width_multiplier": 2.6,
+          "height_multiplier": 2.6,
+          "vertical_offset": 0,
+          "damage": 100,
+          "status_effect": null
+        }
+      ]
+    },
+    "arkham": {
+      "resource_directory": "Arkham",
+      "objects": [
+        {
+          "id": "fire_drum",
+          "name": "화염 드럼통",
+          "filename": "fire_drum.png",
+          "x": 330,
+          "frame_width": 96,
+          "frame_height": 64,
+          "width_multiplier": 2.4,
+          "height_multiplier": 2.4,
+          "vertical_offset": 0,
+          "damage": 60,
+          "status_effect": "burn"
+        },
+        {
+          "id": "fence",
+          "name": "철 울타리",
+          "filename": "fence.png",
+          "x": 600,
+          "frame_width": 96,
+          "frame_height": 64,
+          "width_multiplier": 3.0,
+          "height_multiplier": 1.8,
+          "vertical_offset": 0,
+          "damage": 70,
+          "status_effect": null
+        },
+        {
+          "id": "streetlight",
+          "name": "가로등",
+          "filename": "Streetlight.png",
+          "x": 1200,
+          "frame_width": 128,
+          "frame_height": 128,
+          "width_multiplier": 2.0,
+          "height_multiplier": 2.6,
+          "vertical_offset": 0,
+          "damage": 70,
+          "status_effect": null
+        },
+        {
+          "id": "poison_drum",
+          "name": "독성 드럼통",
+          "filename": "poison_drum.png",
+          "x": 1410,
+          "frame_width": 96,
+          "frame_height": 64,
+          "width_multiplier": 2.4,
+          "height_multiplier": 2.4,
+          "vertical_offset": 0,
+          "damage": 60,
+          "status_effect": "poison"
+        }
+      ]
+    }
+  }
+}

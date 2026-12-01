@@ -10,9 +10,12 @@ from pico2d import (
 import game_config
 import game_state
 import menu_ui
+from game_data import UI_LAYOUT
 from stage_data import STAGES
 
 
+_STAGE_SELECT_LAYOUT = UI_LAYOUT["stage_select"]
+_DECISION_BUTTON_LAYOUT = UI_LAYOUT["shared"]["decision_button"]
 _stage_select_image = None
 _stage_button_image = None
 _stage_selection_frame_image = None
@@ -27,20 +30,34 @@ _stage_button_positions = tuple(
         round(x * game_config.SCREEN_SCALE),
         round(y * game_config.SCREEN_SCALE),
     )
-    for x, y in (
-        (230, 470),
-        (640, 470),
-        (1050, 470),
-    )
+    for x, y in _STAGE_SELECT_LAYOUT["button_positions"]
 )
-_stage_button_width = round(300 * game_config.SCREEN_SCALE)
-_stage_button_height = round(169 * game_config.SCREEN_SCALE)
-_stage_selection_frame_width = round(320 * game_config.SCREEN_SCALE)
-_stage_selection_frame_height = round(180 * game_config.SCREEN_SCALE)
-_stage_preview_width = round(250 * game_config.SCREEN_SCALE)
-_decision_button_width = round(240 * game_config.SCREEN_SCALE)
-_decision_button_height = round(72 * game_config.SCREEN_SCALE)
-_decision_button_margin = round(12 * game_config.SCREEN_SCALE)
+_stage_button_width = round(
+    _STAGE_SELECT_LAYOUT["button_width"] * game_config.SCREEN_SCALE
+)
+_stage_button_height = round(
+    _STAGE_SELECT_LAYOUT["button_height"] * game_config.SCREEN_SCALE
+)
+_stage_selection_frame_width = round(
+    _STAGE_SELECT_LAYOUT["selection_frame_width"]
+    * game_config.SCREEN_SCALE
+)
+_stage_selection_frame_height = round(
+    _STAGE_SELECT_LAYOUT["selection_frame_height"]
+    * game_config.SCREEN_SCALE
+)
+_stage_preview_width = round(
+    _STAGE_SELECT_LAYOUT["preview_width"] * game_config.SCREEN_SCALE
+)
+_decision_button_width = round(
+    _DECISION_BUTTON_LAYOUT["width"] * game_config.SCREEN_SCALE
+)
+_decision_button_height = round(
+    _DECISION_BUTTON_LAYOUT["height"] * game_config.SCREEN_SCALE
+)
+_decision_button_margin = round(
+    _DECISION_BUTTON_LAYOUT["margin"] * game_config.SCREEN_SCALE
+)
 _decision_button_center = (
     game_config.SCREEN_WIDTH
     - _decision_button_margin
@@ -202,7 +219,10 @@ def draw():
         _decision_button_height,
     )
     _exit_button_font.draw(
-        decision_x - round(20 * game_config.SCREEN_SCALE),
+        decision_x - round(
+            _DECISION_BUTTON_LAYOUT["label_x_offset"]
+            * game_config.SCREEN_SCALE
+        ),
         decision_y,
         "결정",
         (255, 255, 255),

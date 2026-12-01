@@ -1,5 +1,5 @@
 import game_config
-from game_balance import BALANCE
+from game_data import CHARACTER_LAYOUT, COMBAT
 
 from mode.train_stage.combat import AttackProfile
 
@@ -38,19 +38,15 @@ ANIMATION_ACTIONS = {
 FRAME_COUNT = 9
 BATMOBILE_FRAME_COUNT = 9
 HIT_REACTION_START_FRAME = 1
-HOOK_MUZZLE_SOURCE_X = 104
-HOOK_MUZZLE_SOURCE_Y = 38
-HURTBOX = {
-    "x": 34,
-    "y": 12,
-    "width": 60,
-    "height": 110,
-}
+_BATMAN_LAYOUT = CHARACTER_LAYOUT["batman"]
+HOOK_MUZZLE_SOURCE_X = _BATMAN_LAYOUT["hook_muzzle_source"]["x"]
+HOOK_MUZZLE_SOURCE_Y = _BATMAN_LAYOUT["hook_muzzle_source"]["y"]
+HURTBOX = _BATMAN_LAYOUT["hurtbox"]
 
 ATTACKS = {
     "light": AttackProfile(
         "light_attack",
-        damage=BALANCE["attacks"]["batman"]["light"],
+        damage=COMBAT["attacks"]["batman"]["light"],
         range=round(150 * game_config.SCREEN_SCALE),
         startup=0.125,
         active=0.625,
@@ -58,7 +54,7 @@ ATTACKS = {
     ),
     "heavy": AttackProfile(
         "heavy_attack",
-        damage=BALANCE["attacks"]["batman"]["heavy"],
+        damage=COMBAT["attacks"]["batman"]["heavy"],
         range=round(240 * game_config.SCREEN_SCALE),
         startup=0.625,
         active=0.125,
@@ -70,7 +66,7 @@ ATTACKS = {
 SPECIAL_ATTACKS = {
     "batring": AttackProfile(
         "batring",
-        damage=BALANCE["attacks"]["batman"]["batring"],
+        damage=COMBAT["attacks"]["batman"]["batring"],
         range=round(1800 * game_config.SCREEN_SCALE),
         startup=5 / 8,
         active=1.0,
@@ -81,7 +77,7 @@ SPECIAL_ATTACKS = {
     ),
     "hook": AttackProfile(
         "hook",
-        damage=BALANCE["attacks"]["batman"]["hook"],
+        damage=COMBAT["attacks"]["batman"]["hook"],
         range=game_config.SCREEN_WIDTH // 2,
         startup=0.25,
         active=1.0,
@@ -92,7 +88,7 @@ SPECIAL_ATTACKS = {
     ),
     "batmobile": AttackProfile(
         "batmobile",
-        damage=BALANCE["attacks"]["batman"]["batmobile"],
+        damage=COMBAT["attacks"]["batman"]["batmobile"],
         range=round(2500 * game_config.SCREEN_SCALE),
         startup=0.35,
         active=4.0,

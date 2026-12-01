@@ -1,0 +1,23 @@
+{
+  "burn": {
+    "duration": 3.0,
+    "damage_per_second": 10,
+    "attack_damage_multiplier": 0.75
+  },
+  "freeze": {
+    "duration": 3.0,
+    "speed_multiplier": 0.5
+  },
+  "shock": {
+    "duration": 3.0,
+    "stun_cycle": 1.2,
+    "stun_duration": 0.25
+  },
+  "poison": {
+    "duration": 6.0
+  },
+  "bleed": {
+    "duration": 5.0,
+    "damage_per_second": 3
+  }
+}

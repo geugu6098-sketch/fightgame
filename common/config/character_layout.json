@@ -1,0 +1,23 @@
+{
+  "superman": {
+    "laser_beam_region": {
+      "x": 90,
+      "y": 14,
+      "width": 63,
+      "height": 16
+    },
+    "laser_projectile_first_frame": 2
+  },
+  "batman": {
+    "hook_muzzle_source": {
+      "x": 104,
+      "y": 38
+    },
+    "hurtbox": {
+      "x": 34,
+      "y": 12,
+      "width": 60,
+      "height": 110
+    }
+  }
+}

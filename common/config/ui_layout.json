@@ -1,0 +1,136 @@
+{
+  "shared": {
+    "main_menu": {
+      "button_width": 420,
+      "button_height": 126,
+      "button_center_x": 850,
+      "button_vertical_spacing": 142,
+      "font_size": 28,
+      "items": [
+        ["게임하기", 112],
+        ["옵션", 56],
+        ["조작키 확인", 150],
+        ["나가기", 84]
+      ]
+    },
+    "exit_button": {
+      "width": 240,
+      "height": 72,
+      "margin": 12,
+      "font_size": 20,
+      "label_x_offset": 30
+    },
+    "hover_button": {
+      "top_margin": 12
+    },
+    "decision_button": {
+      "width": 240,
+      "height": 72,
+      "margin": 12,
+      "label_x_offset": 20
+    }
+  },
+  "stage_select": {
+    "button_positions": [
+      [230, 470],
+      [640, 470],
+      [1050, 470]
+    ],
+    "button_width": 300,
+    "button_height": 169,
+    "selection_frame_width": 320,
+    "selection_frame_height": 180,
+    "preview_width": 250
+  },
+  "character_select": {
+    "button_positions": [
+      [380, 460],
+      [640, 460],
+      [900, 460],
+      [380, 245],
+      [640, 245],
+      [900, 245]
+    ],
+    "button_size": 200,
+    "logo_size": 150,
+    "player_marker_size": 64,
+    "labels": {
+      "superman": {
+        "text": "슈퍼맨",
+        "width": 60
+      },
+      "batman": {
+        "text": "배트맨",
+        "width": 60
+      }
+    }
+  },
+  "options": {
+    "slider_width": 500,
+    "slider_height": 126,
+    "handle_radius": 18,
+    "title_vertical_offset": 48,
+    "labels_vertical_offset": 30,
+    "title_x_offset": 55,
+    "dark_label_x_offset": 52,
+    "bright_label_x_offset": 8
+  },
+  "controls": {
+    "column_edge_offsets": [430, 430],
+    "panel_width": 1280,
+    "panel_height": 960,
+    "title_y": 445,
+    "title_x_offset": 95,
+    "panel_header_y": 408,
+    "panel_header_x_offset": 80,
+    "first_row_y": 377,
+    "row_spacing": 27,
+    "text_x_offset": 190,
+    "title_font_size": 36,
+    "panel_title_font_size": 26,
+    "text_font_size": 20
+  },
+  "opening": {
+    "prompt_x": 511,
+    "prompt_y": 342,
+    "prompt_font_size": 28
+  },
+  "hud": {
+    "health_bar_width": 560,
+    "health_bar_height": 187,
+    "health_bar_y": 595,
+    "health_bar_players": [
+      [350, 1, false],
+      [930, 2, true]
+    ],
+    "health_bar_fill_bounds": [141, 313, 2034, 371],
+    "character_labels": {
+      "superman": {
+        "text": "슈퍼맨",
+        "width": 60
+      },
+      "batman": {
+        "text": "배트맨",
+        "width": 60
+      }
+    },
+    "default_character_label": {
+      "text": "상대",
+      "width": 40
+    },
+    "name_button_width": 160,
+    "name_button_height": 48,
+    "name_button_y": 687,
+    "match_result_font_size": 72,
+    "match_result_ko_text_width": 350,
+    "match_result_win_text_width": 310,
+    "ability_button_size": 72,
+    "ability_button_gap": 12,
+    "ability_button_margin": 20,
+    "ability_number_font_size": 26,
+    "ability_detail_font_size": 14,
+    "ability_number_x_offset": 9,
+    "ability_detail_x_offset": 20,
+    "ability_detail_y_offset": 10
+  }
+}

@@ -45,7 +45,7 @@ from mode.train_stage.player_parts.constants import (
     _JUMP_HEAD_CLEARANCE,
 )
 from mode.train_stage.stage_objects import StageObjects
-from stage_data import get_stage
+from stage_data import GAMEPLAY_LAYOUT, get_stage
 
 
 _stage_image = None
@@ -63,9 +63,13 @@ _match_result_started_at = None
 _match_result_loser_number = None
 _match_result_winner_number = None
 _last_update_time = 0.0
-_STAGE_SIZE_MULTIPLIER = 1.5
-_PLAYER_START_X = round(180 * game_config.SCREEN_SCALE)
-_CAMERA_FRAME_MARGIN = round(40 * game_config.SCREEN_SCALE)
+_STAGE_SIZE_MULTIPLIER = GAMEPLAY_LAYOUT["stage_size_multiplier"]
+_PLAYER_START_X = round(
+    GAMEPLAY_LAYOUT["player_start_offset"] * game_config.SCREEN_SCALE
+)
+_CAMERA_FRAME_MARGIN = round(
+    GAMEPLAY_LAYOUT["camera_frame_margin"] * game_config.SCREEN_SCALE
+)
 _CAMERA_MIN_ZOOM = min(1.0, 1 / _STAGE_SIZE_MULTIPLIER)
 _MATCH_KO_DISPLAY_DURATION = 3.0
 
@@ -422,7 +426,6 @@ def draw():
         )
         _stage_objects.draw_prompts(
             _players,
-            ("E", "I"),
             _camera_offset,
             _camera_y_offset,
             _camera_zoom,

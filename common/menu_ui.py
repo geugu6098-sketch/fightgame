@@ -4,22 +4,47 @@ from pathlib import Path
 from pico2d import SDL_BUTTON_LEFT, SDL_MOUSEBUTTONDOWN, load_font, load_image
 
 import game_config
+from game_data import UI_LAYOUT
 
 
-_BUTTON_WIDTH = round(420 * game_config.SCREEN_SCALE)
-_BUTTON_HEIGHT = round(126 * game_config.SCREEN_SCALE)
-_BUTTON_CENTER_X = round(850 * game_config.SCREEN_SCALE)
-_BUTTON_VERTICAL_SPACING = round(142 * game_config.SCREEN_SCALE)
-_FONT_SIZE = round(28 * game_config.SCREEN_SCALE)
-_EXIT_BUTTON_WIDTH = round(240 * game_config.SCREEN_SCALE)
-_EXIT_BUTTON_HEIGHT = round(72 * game_config.SCREEN_SCALE)
-_EXIT_BUTTON_MARGIN = round(12 * game_config.SCREEN_SCALE)
+_MAIN_MENU_LAYOUT = UI_LAYOUT["shared"]["main_menu"]
+_EXIT_BUTTON_LAYOUT = UI_LAYOUT["shared"]["exit_button"]
+_HOVER_BUTTON_LAYOUT = UI_LAYOUT["shared"]["hover_button"]
+
+_BUTTON_WIDTH = round(
+    _MAIN_MENU_LAYOUT["button_width"] * game_config.SCREEN_SCALE
+)
+_BUTTON_HEIGHT = round(
+    _MAIN_MENU_LAYOUT["button_height"] * game_config.SCREEN_SCALE
+)
+_BUTTON_CENTER_X = round(
+    _MAIN_MENU_LAYOUT["button_center_x"] * game_config.SCREEN_SCALE
+)
+_BUTTON_VERTICAL_SPACING = round(
+    _MAIN_MENU_LAYOUT["button_vertical_spacing"] * game_config.SCREEN_SCALE
+)
+_FONT_SIZE = round(
+    _MAIN_MENU_LAYOUT["font_size"] * game_config.SCREEN_SCALE
+)
+_EXIT_BUTTON_WIDTH = round(
+    _EXIT_BUTTON_LAYOUT["width"] * game_config.SCREEN_SCALE
+)
+_EXIT_BUTTON_HEIGHT = round(
+    _EXIT_BUTTON_LAYOUT["height"] * game_config.SCREEN_SCALE
+)
+_EXIT_BUTTON_MARGIN = round(
+    _EXIT_BUTTON_LAYOUT["margin"] * game_config.SCREEN_SCALE
+)
 _EXIT_BUTTON_CENTER_X = _EXIT_BUTTON_MARGIN + _EXIT_BUTTON_WIDTH // 2
 _EXIT_BUTTON_CENTER_Y = (
     game_config.SCREEN_HEIGHT - _EXIT_BUTTON_MARGIN - _EXIT_BUTTON_HEIGHT // 2
 )
-_EXIT_FONT_SIZE = round(20 * game_config.SCREEN_SCALE)
-_HOVER_BUTTON_TOP_MARGIN = round(12 * game_config.SCREEN_SCALE)
+_EXIT_FONT_SIZE = round(
+    _EXIT_BUTTON_LAYOUT["font_size"] * game_config.SCREEN_SCALE
+)
+_HOVER_BUTTON_TOP_MARGIN = round(
+    _HOVER_BUTTON_LAYOUT["top_margin"] * game_config.SCREEN_SCALE
+)
 
 
 def load_ui_font(size):
@@ -80,7 +105,10 @@ def draw_exit_button(button_image, button_font):
     )
     button_font.draw(
         _EXIT_BUTTON_CENTER_X
-        - round(30 * game_config.SCREEN_SCALE),
+        - round(
+            _EXIT_BUTTON_LAYOUT["label_x_offset"]
+            * game_config.SCREEN_SCALE
+        ),
         _EXIT_BUTTON_CENTER_Y,
         "나가기",
         (255, 255, 255),

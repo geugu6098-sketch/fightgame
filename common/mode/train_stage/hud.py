@@ -2,33 +2,60 @@ import math
 
 import game_config
 import game_state
+from game_data import UI_LAYOUT
 import menu_ui
 from mode.train_stage.combat import MAX_HEALTH
 from pico2d import draw_rectangle, load_image
 
 
-_HEALTH_BAR_WIDTH = round(560 * game_config.SCREEN_SCALE)
-_HEALTH_BAR_HEIGHT = round(187 * game_config.SCREEN_SCALE)
-_HEALTH_BAR_Y = round(595 * game_config.SCREEN_SCALE)
-_HEALTH_BAR_PLAYERS = (
-    (round(350 * game_config.SCREEN_SCALE), 1, False),
-    (round(930 * game_config.SCREEN_SCALE), 2, True),
+_HUD_LAYOUT = UI_LAYOUT["hud"]
+_HEALTH_BAR_WIDTH = round(
+    _HUD_LAYOUT["health_bar_width"] * game_config.SCREEN_SCALE
 )
-_HEALTH_BAR_FILL_BOUNDS = (141, 313, 2034, 371)
-_NAME_BUTTON_WIDTH = round(160 * game_config.SCREEN_SCALE)
-_NAME_BUTTON_HEIGHT = round(48 * game_config.SCREEN_SCALE)
-_NAME_BUTTON_Y = round(687 * game_config.SCREEN_SCALE)
-_MATCH_RESULT_FONT_SIZE = 72
-_ABILITY_BUTTON_SIZE = round(72 * game_config.SCREEN_SCALE)
-_ABILITY_BUTTON_GAP = round(12 * game_config.SCREEN_SCALE)
-_ABILITY_BUTTON_MARGIN = round(20 * game_config.SCREEN_SCALE)
-_ABILITY_NUMBER_FONT_SIZE = round(26 * game_config.SCREEN_SCALE)
-_ABILITY_DETAIL_FONT_SIZE = round(14 * game_config.SCREEN_SCALE)
-_CHARACTER_LABELS = {
-    "superman": ("슈퍼맨", 60),
-    "batman": ("배트맨", 60),
-}
-_DEFAULT_CHARACTER_LABEL = ("상대", 40)
+_HEALTH_BAR_HEIGHT = round(
+    _HUD_LAYOUT["health_bar_height"] * game_config.SCREEN_SCALE
+)
+_HEALTH_BAR_Y = round(
+    _HUD_LAYOUT["health_bar_y"] * game_config.SCREEN_SCALE
+)
+_HEALTH_BAR_PLAYERS = tuple(
+    (
+        round(x * game_config.SCREEN_SCALE),
+        player_number,
+        mirrored,
+    )
+    for x, player_number, mirrored in _HUD_LAYOUT["health_bar_players"]
+)
+_HEALTH_BAR_FILL_BOUNDS = tuple(
+    _HUD_LAYOUT["health_bar_fill_bounds"]
+)
+_NAME_BUTTON_WIDTH = round(
+    _HUD_LAYOUT["name_button_width"] * game_config.SCREEN_SCALE
+)
+_NAME_BUTTON_HEIGHT = round(
+    _HUD_LAYOUT["name_button_height"] * game_config.SCREEN_SCALE
+)
+_NAME_BUTTON_Y = round(
+    _HUD_LAYOUT["name_button_y"] * game_config.SCREEN_SCALE
+)
+_MATCH_RESULT_FONT_SIZE = _HUD_LAYOUT["match_result_font_size"]
+_ABILITY_BUTTON_SIZE = round(
+    _HUD_LAYOUT["ability_button_size"] * game_config.SCREEN_SCALE
+)
+_ABILITY_BUTTON_GAP = round(
+    _HUD_LAYOUT["ability_button_gap"] * game_config.SCREEN_SCALE
+)
+_ABILITY_BUTTON_MARGIN = round(
+    _HUD_LAYOUT["ability_button_margin"] * game_config.SCREEN_SCALE
+)
+_ABILITY_NUMBER_FONT_SIZE = round(
+    _HUD_LAYOUT["ability_number_font_size"] * game_config.SCREEN_SCALE
+)
+_ABILITY_DETAIL_FONT_SIZE = round(
+    _HUD_LAYOUT["ability_detail_font_size"] * game_config.SCREEN_SCALE
+)
+_CHARACTER_LABELS = _HUD_LAYOUT["character_labels"]
+_DEFAULT_CHARACTER_LABEL = _HUD_LAYOUT["default_character_label"]
 
 
 class HUD:
@@ -79,10 +106,12 @@ class HUD:
                 player_number,
                 player.health,
             )
-            character_name, label_width = _CHARACTER_LABELS.get(
+            character_label = _CHARACTER_LABELS.get(
                 characters[player_number - 1],
                 _DEFAULT_CHARACTER_LABEL,
             )
+            character_name = character_label["text"]
+            label_width = character_label["width"]
             self._name_button_image.draw(
                 center_x,
                 _NAME_BUTTON_Y,
@@ -125,7 +154,11 @@ class HUD:
                 size,
             )
             self._ability_number_font.draw(
-                center_x - round(9 * game_config.SCREEN_SCALE),
+                center_x
+                - round(
+                    _HUD_LAYOUT["ability_number_x_offset"]
+                    * game_config.SCREEN_SCALE
+                ),
                 center_y,
                 player.special_attack_key_labels[index],
                 (255, 255, 255),
@@ -139,10 +172,17 @@ class HUD:
                 displayed_cooldown = math.ceil(cooldown * 10) / 10
                 cooldown_text = "{:.1f}s".format(displayed_cooldown)
                 self._ability_detail_font.draw(
-                    center_x - round(20 * game_config.SCREEN_SCALE),
+                    center_x
+                    - round(
+                        _HUD_LAYOUT["ability_detail_x_offset"]
+                        * game_config.SCREEN_SCALE
+                    ),
                     center_y
                     + size // 2
-                    + round(10 * game_config.SCREEN_SCALE),
+                    + round(
+                        _HUD_LAYOUT["ability_detail_y_offset"]
+                        * game_config.SCREEN_SCALE
+                    ),
                     cooldown_text,
                     (255, 100, 100),
                 )
@@ -185,7 +225,11 @@ class HUD:
     def draw_match_result(self, text, is_ko):
         center_x = game_config.SCREEN_WIDTH // 2
         center_y = game_config.SCREEN_HEIGHT // 2
-        text_width = 350 if is_ko else 310
+        text_width = (
+            _HUD_LAYOUT["match_result_ko_text_width"]
+            if is_ko
+            else _HUD_LAYOUT["match_result_win_text_width"]
+        )
         text_color = (255, 75, 75) if is_ko else (255, 220, 70)
         self._match_result_font.draw(
             center_x - text_width // 2,

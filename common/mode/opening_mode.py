@@ -12,8 +12,10 @@ from pico2d import (
 )
 
 import game_config
+from game_data import UI_LAYOUT
 
 
+_OPENING_LAYOUT = UI_LAYOUT["opening"]
 _opening_image = None
 _prompt_font = None
 
@@ -25,7 +27,10 @@ def init():
     font_path = Path(os.environ["WINDIR"]) / "Fonts" / "arial.ttf"
     _prompt_font = load_font(
         str(font_path),
-        round(28 * game_config.SCREEN_SCALE),
+        round(
+            _OPENING_LAYOUT["prompt_font_size"]
+            * game_config.SCREEN_SCALE
+        ),
     )
 
 
@@ -56,8 +61,8 @@ def draw():
         game_config.SCREEN_HEIGHT,
     )
     _prompt_font.draw(
-        round(511 * game_config.SCREEN_SCALE),
-        round(342 * game_config.SCREEN_SCALE),
+        round(_OPENING_LAYOUT["prompt_x"] * game_config.SCREEN_SCALE),
+        round(_OPENING_LAYOUT["prompt_y"] * game_config.SCREEN_SCALE),
         "Press the Space bar",
         (255, 255, 255),
     )

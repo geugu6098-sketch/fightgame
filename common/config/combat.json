@@ -1,0 +1,20 @@
+{
+  "max_health": 1000,
+  "guard_damage_multiplier": 0.5,
+  "attacks": {
+    "superman": {
+      "light": 50,
+      "heavy": 80,
+      "laser": 120,
+      "wind": 80,
+      "fly": 150
+    },
+    "batman": {
+      "light": 40,
+      "heavy": 60,
+      "batring": 40,
+      "hook": 60,
+      "batmobile": 140
+    }
+  }
+}

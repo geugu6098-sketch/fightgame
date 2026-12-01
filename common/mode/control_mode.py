@@ -2,8 +2,10 @@ from pico2d import SDL_QUIT, get_events, load_image
 
 import game_config
 import menu_ui
+from game_data import UI_LAYOUT
 
 
+_CONTROLS_LAYOUT = UI_LAYOUT["controls"]
 _control_image = None
 _control_panel_image = None
 _title_font = None
@@ -12,16 +14,37 @@ _control_font = None
 _exit_button_image = None
 _exit_button_font = None
 _CONTROL_COLUMN_CENTERS = (
-    round(430 * game_config.SCREEN_SCALE),
-    game_config.SCREEN_WIDTH - round(430 * game_config.SCREEN_SCALE),
+    round(
+        _CONTROLS_LAYOUT["column_edge_offsets"][0]
+        * game_config.SCREEN_SCALE
+    ),
+    game_config.SCREEN_WIDTH
+    - round(
+        _CONTROLS_LAYOUT["column_edge_offsets"][1]
+        * game_config.SCREEN_SCALE
+    ),
 )
-_CONTROL_PANEL_WIDTH = round(1280 * game_config.SCREEN_SCALE)
-_CONTROL_PANEL_HEIGHT = round(960 * game_config.SCREEN_SCALE)
-_TITLE_Y = round(445 * game_config.SCREEN_SCALE)
-_PANEL_HEADER_Y = round(408 * game_config.SCREEN_SCALE)
-_CONTROL_FIRST_ROW_Y = round(377 * game_config.SCREEN_SCALE)
-_CONTROL_ROW_SPACING = round(27 * game_config.SCREEN_SCALE)
-_CONTROL_TEXT_X_OFFSET = round(190 * game_config.SCREEN_SCALE)
+_CONTROL_PANEL_WIDTH = round(
+    _CONTROLS_LAYOUT["panel_width"] * game_config.SCREEN_SCALE
+)
+_CONTROL_PANEL_HEIGHT = round(
+    _CONTROLS_LAYOUT["panel_height"] * game_config.SCREEN_SCALE
+)
+_TITLE_Y = round(
+    _CONTROLS_LAYOUT["title_y"] * game_config.SCREEN_SCALE
+)
+_PANEL_HEADER_Y = round(
+    _CONTROLS_LAYOUT["panel_header_y"] * game_config.SCREEN_SCALE
+)
+_CONTROL_FIRST_ROW_Y = round(
+    _CONTROLS_LAYOUT["first_row_y"] * game_config.SCREEN_SCALE
+)
+_CONTROL_ROW_SPACING = round(
+    _CONTROLS_LAYOUT["row_spacing"] * game_config.SCREEN_SCALE
+)
+_CONTROL_TEXT_X_OFFSET = round(
+    _CONTROLS_LAYOUT["text_x_offset"] * game_config.SCREEN_SCALE
+)
 _PLAYER_CONTROLS = (
     (
         "이동 D / A (방향에 따라 전진/후진)",
@@ -50,13 +73,22 @@ def init():
     _control_image = load_image(str(screen_path / "main_select.png"))
     _control_panel_image = load_image(str(screen_path / "stage_select.png"))
     _title_font = menu_ui.load_ui_font(
-        round(36 * game_config.SCREEN_SCALE)
+        round(
+            _CONTROLS_LAYOUT["title_font_size"]
+            * game_config.SCREEN_SCALE
+        )
     )
     _panel_title_font = menu_ui.load_ui_font(
-        round(26 * game_config.SCREEN_SCALE)
+        round(
+            _CONTROLS_LAYOUT["panel_title_font_size"]
+            * game_config.SCREEN_SCALE
+        )
     )
     _control_font = menu_ui.load_ui_font(
-        round(20 * game_config.SCREEN_SCALE)
+        round(
+            _CONTROLS_LAYOUT["text_font_size"]
+            * game_config.SCREEN_SCALE
+        )
     )
     _exit_button_image, _exit_button_font = menu_ui.load_exit_button_assets()
 
@@ -108,7 +140,10 @@ def draw():
     )
     _title_font.draw(
         game_config.SCREEN_WIDTH // 2
-        - round(95 * game_config.SCREEN_SCALE),
+        - round(
+            _CONTROLS_LAYOUT["title_x_offset"]
+            * game_config.SCREEN_SCALE
+        ),
         _TITLE_Y,
         "조작키 확인",
         (255, 255, 255),
@@ -119,7 +154,11 @@ def draw():
         _PLAYER_CONTROLS,
     ):
         _panel_title_font.draw(
-            center_x - round(80 * game_config.SCREEN_SCALE),
+            center_x
+            - round(
+                _CONTROLS_LAYOUT["panel_header_x_offset"]
+                * game_config.SCREEN_SCALE
+            ),
             _PANEL_HEADER_Y,
             title,
             (255, 255, 255),

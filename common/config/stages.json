@@ -1,0 +1,27 @@
+{
+  "gameplay": {
+    "stage_size_multiplier": 1.5,
+    "player_start_offset": 180,
+    "camera_frame_margin": 40
+  },
+  "stages": [
+    {
+      "id": "train_stage",
+      "display_name": "트레이닝 룸",
+      "image_path": "stage/train_stage.png",
+      "floor_source_y": 438
+    },
+    {
+      "id": "metropolis",
+      "display_name": "메트로폴리스",
+      "image_path": "stage/Metropolis/Metropolis.png",
+      "floor_source_y": 610
+    },
+    {
+      "id": "arkham",
+      "display_name": "아캄 수용소",
+      "image_path": "stage/Arkham/Arkham.png",
+      "floor_source_y": 610
+    }
+  ]
+}
