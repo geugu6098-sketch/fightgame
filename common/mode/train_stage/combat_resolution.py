@@ -171,12 +171,16 @@ def resolve_attacks(players, current_time):
         if attacker.attack_type == "laser":
             hurtboxes = defender.get_hurtboxes(current_time)
             beam_y = attacker.laser_beam_y(current_time)
-            laser_hit = attacker.laser_projectile_reached(
-                defender.x,
-                _PLAYER_COLLISION_DISTANCE / 2,
-            ) and any(
-                hurtbox["bottom"] <= beam_y <= hurtbox["top"]
-                for hurtbox in hurtboxes
+            laser_hit = (
+                not defender.is_crouching(current_time)
+                and attacker.laser_projectile_reached(
+                    defender.x,
+                    _PLAYER_COLLISION_DISTANCE / 2,
+                )
+                and any(
+                    hurtbox["bottom"] <= beam_y <= hurtbox["top"]
+                    for hurtbox in hurtboxes
+                )
             )
             if laser_hit:
                 defender.take_damage(
