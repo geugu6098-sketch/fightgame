@@ -19,10 +19,40 @@
   },
   "objects": {
     "metropolis": {
-      "electronic_display_board": 60,
-      "explanatory_panel": 50,
-      "glass": 70,
-      "water_tank": 100
+      "electronic_display_board": {
+        "damage": 60,
+        "status_effect": "shock"
+      },
+      "explanatory_panel": {
+        "damage": 50,
+        "status_effect": null
+      },
+      "glass": {
+        "damage": 70,
+        "status_effect": "bleed"
+      },
+      "water_tank": {
+        "damage": 100,
+        "status_effect": null
+      }
+    },
+    "arkham": {
+      "fire_drum": {
+        "damage": 60,
+        "status_effect": "burn"
+      },
+      "fence": {
+        "damage": 70,
+        "status_effect": null
+      },
+      "streetlight": {
+        "damage": 70,
+        "status_effect": null
+      },
+      "poison_drum": {
+        "damage": 60,
+        "status_effect": "poison"
+      }
     }
   },
   "statuses": {

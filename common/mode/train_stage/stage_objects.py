@@ -8,33 +8,44 @@ from game_balance import BALANCE
 import menu_ui
 
 
-_OBJECT_DEFINITIONS = (
-    (
-        "Electronic_display_board.png",
-        "전자기기",
-        "electronic_display_board",
-        "shock",
-        210,
-        64,
-        48,
-        2.0,
-        160,
+_STAGE_OBJECT_DEFINITIONS = {
+    "metropolis": (
+        (
+            "Electronic_display_board.png",
+            "전자기기",
+            "electronic_display_board",
+            210,
+            64,
+            48,
+            2.0,
+            2.0,
+            160,
+        ),
+        (
+            "Explanatory_panel.png",
+            "설명판",
+            "explanatory_panel",
+            460,
+            64,
+            48,
+            2.0,
+            2.0,
+            0,
+        ),
+        ("glass.png", "유리 파편", "glass", 1180, 64, 48, 2.8, 2.8, 0),
+        ("water_tank.png", "물탱크", "water_tank", 1440, 96, 64, 2.6, 2.6, 0),
     ),
-    (
-        "Explanatory_panel.png",
-        "설명판",
-        "explanatory_panel",
-        None,
-        460,
-        64,
-        48,
-        2.0,
-        0,
+    "arkham": (
+        ("fire_drum.png", "화염 드럼통", "fire_drum", 330, 96, 64, 2.4, 2.4, 0),
+        ("fence.png", "철 울타리", "fence", 600, 96, 64, 3.0, 1.8, 0),
+        ("Streetlight.png", "가로등", "streetlight", 1200, 128, 128, 2.0, 2.6, 0),
+        ("poison_drum.png", "독성 드럼통", "poison_drum", 1410, 96, 64, 2.4, 2.4, 0),
     ),
-    ("glass.png", "유리 파편", "glass", "bleed", 1180, 64, 48, 2.8, 0),
-    ("water_tank.png", "물탱크", "water_tank", None, 1440, 96, 64, 2.6, 0),
-)
-_OBJECT_DAMAGE = BALANCE["objects"]["metropolis"]
+}
+_STAGE_RESOURCE_DIRECTORIES = {
+    "metropolis": "Metropolis",
+    "arkham": "Arkham",
+}
 _INTERACTION_DISTANCE = 190 * game_config.SCREEN_SCALE
 _THROW_SPEED = 1000 * game_config.SCREEN_SCALE
 _THROW_LAUNCH_HEIGHT = 100 * game_config.SCREEN_SCALE
@@ -44,14 +55,15 @@ _THROW_ANIMATION_FPS = 12
 
 
 @dataclass
-class MetropolisObject:
+class StageObject:
     name: str
     damage: int
     status_effect: Optional[str]
     x: float
     frame_width: int
     frame_height: int
-    size_multiplier: float
+    width_multiplier: float
+    height_multiplier: float
     vertical_offset: float
     image: Any
     available: bool = True
@@ -59,7 +71,7 @@ class MetropolisObject:
 
 @dataclass
 class ThrownObject:
-    stage_object: MetropolisObject
+    stage_object: StageObject
     opponent: Any
     x: float
     y: float
@@ -71,43 +83,53 @@ class ThrownObject:
     updated_at: float
 
 
-class MetropolisObjects:
-    def __init__(self, stage_scale, ground_y, world_width):
+class StageObjects:
+    def __init__(self, stage_id, stage_scale, ground_y, world_width):
         self.stage_scale = stage_scale
         self.ground_y = ground_y
         self.world_width = world_width
         self.objects = []
         self.projectiles = []
-        object_directory = game_config.RESOURCE_DIR / "stage" / "Metropolis"
+        definitions = _STAGE_OBJECT_DEFINITIONS.get(stage_id)
+        if definitions is None:
+            raise ValueError("Stage has no throwable objects: {}".format(stage_id))
+        object_directory = (
+            game_config.RESOURCE_DIR
+            / "stage"
+            / _STAGE_RESOURCE_DIRECTORIES[stage_id]
+        )
+        stage_balance = BALANCE["objects"][stage_id]
         for (
             filename,
             name,
             damage_key,
-            status_effect,
             source_x,
             frame_width,
             frame_height,
-            size_multiplier,
+            width_multiplier,
+            height_multiplier,
             vertical_offset,
-        ) in _OBJECT_DEFINITIONS:
+        ) in definitions:
             image = load_image(str(object_directory / filename))
             if (
                 image.h != frame_height
                 or image.w % frame_width != 0
             ):
                 raise RuntimeError(
-                    "Metropolis object sprite sheet has invalid dimensions: "
+                    "Stage object sprite sheet has invalid dimensions: "
                     "{}".format(filename)
                 )
+            object_balance = stage_balance[damage_key]
             self.objects.append(
-                MetropolisObject(
+                StageObject(
                     name,
-                    _OBJECT_DAMAGE[damage_key],
-                    status_effect,
+                    object_balance["damage"],
+                    object_balance["status_effect"],
                     source_x * stage_scale,
                     frame_width,
                     frame_height,
-                    size_multiplier,
+                    width_multiplier,
+                    height_multiplier,
                     vertical_offset * stage_scale,
                     image,
                 )
@@ -172,13 +194,13 @@ class MetropolisObjects:
             object_half_width = (
                 projectile.stage_object.frame_width
                 * self.stage_scale
-                * projectile.stage_object.size_multiplier
+                * projectile.stage_object.width_multiplier
                 / 2
             )
             object_half_height = (
                 projectile.stage_object.frame_height
                 * self.stage_scale
-                * projectile.stage_object.size_multiplier
+                * projectile.stage_object.height_multiplier
                 / 2
             )
             if self._projectile_hits(
@@ -246,19 +268,19 @@ class MetropolisObjects:
             draw_width = round(
                 stage_object.frame_width
                 * self.stage_scale
-                * stage_object.size_multiplier
+                * stage_object.width_multiplier
                 * camera_zoom
             )
             draw_height = round(
                 stage_object.frame_height
                 * self.stage_scale
-                * stage_object.size_multiplier
+                * stage_object.height_multiplier
                 * camera_zoom
             )
             world_draw_height = (
                 stage_object.frame_height
                 * self.stage_scale
-                * stage_object.size_multiplier
+                * stage_object.height_multiplier
             )
             stage_object.image.clip_draw(
                 0,
@@ -298,13 +320,13 @@ class MetropolisObjects:
                 round(
                     stage_object.frame_width
                     * self.stage_scale
-                    * stage_object.size_multiplier
+                    * stage_object.width_multiplier
                     * camera_zoom
                 ),
                 round(
                     stage_object.frame_height
                     * self.stage_scale
-                    * stage_object.size_multiplier
+                    * stage_object.height_multiplier
                     * camera_zoom
                 ),
             )
@@ -328,7 +350,7 @@ class MetropolisObjects:
                 + (
                     nearby_object.frame_height
                     * self.stage_scale
-                    * nearby_object.size_multiplier
+                    * nearby_object.height_multiplier
                     / 2
                     + 28 * game_config.SCREEN_SCALE
                 )

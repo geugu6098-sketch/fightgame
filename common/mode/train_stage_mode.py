@@ -44,7 +44,7 @@ from mode.train_stage.player_parts.ai import OpponentAI
 from mode.train_stage.player_parts.constants import (
     _JUMP_HEAD_CLEARANCE,
 )
-from mode.train_stage.metropolis_objects import MetropolisObjects
+from mode.train_stage.stage_objects import StageObjects
 from stage_data import get_stage
 
 
@@ -99,8 +99,8 @@ def init():
         * stage_scale
     )
     _stage_objects = (
-        MetropolisObjects(stage_scale, ground_y, _stage_width)
-        if stage.stage_id == "metropolis"
+        StageObjects(stage.stage_id, stage_scale, ground_y, _stage_width)
+        if stage.stage_id in ("metropolis", "arkham")
         else None
     )
     _interaction_keys_down = set()
