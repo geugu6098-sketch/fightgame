@@ -149,10 +149,8 @@ class Player(
             ):
                 if getattr(self, attribute) is not None:
                     setattr(self, attribute, current_time)
+            self._movement_animation_elapsed = 0.0
             return
-        self._movement_animation_elapsed += (
-            max(0.0, elapsed_time) * self.speed_multiplier(current_time)
-        )
         self._advance_jump(current_time)
         self._advance_crouch(current_time)
         self._advance_attack(current_time)
@@ -162,6 +160,7 @@ class Player(
                 self._hit_flash_timer - elapsed_time,
             )
         if self._advance_hook_pull(elapsed_time):
+            self._movement_animation_elapsed = 0.0
             return
         attack_profile = self._attack_profile(self.attack_type)
         if (
@@ -179,19 +178,26 @@ class Player(
             self._clear_hook_projectile()
             self._clear_batmobile()
         if self.attack_type is not None:
+            self._movement_animation_elapsed = 0.0
             return
         if self.is_guarding():
+            self._movement_animation_elapsed = 0.0
             return
         if self.crouch_key in self.pressed_keys:
+            self._movement_animation_elapsed = 0.0
             return
         direction = int(self.forward_key in self.pressed_keys) - int(
             self.backward_key in self.pressed_keys
         )
+        if direction == 0:
+            self._movement_animation_elapsed = 0.0
+            return
         jump_speed_multiplier = (
             _JUMP_MOVE_SPEED_MULTIPLIER
             if self.jump_offset(current_time) > 0
             else 1.0
         )
+        previous_x = self.x
         self.x += (
             direction
             * self.forward_direction
@@ -201,6 +207,13 @@ class Player(
             * elapsed_time
         )
         self.x = max(self.x_min, min(self.x, self.x_max))
+        if self.x == previous_x:
+            self._movement_animation_elapsed = 0.0
+        else:
+            self._movement_animation_elapsed += (
+                max(0.0, elapsed_time)
+                * self.speed_multiplier(current_time)
+            )
 
     def face_opponent(self, opponent_x):
         if opponent_x == self.x:
