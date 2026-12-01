@@ -8,6 +8,8 @@ BURN_DAMAGE_PER_SECOND = 10
 BURN_DURATION = 3.0
 BURN_ATTACK_DAMAGE_MULTIPLIER = 0.75
 FREEZE_SPEED_MULTIPLIER = 0.5
+SHOCK_STUN_CYCLE = 1.2
+SHOCK_STUN_DURATION = 0.25
 STATUS_DURATIONS = {
     "burn": BURN_DURATION,
     "freeze": 3.0,
@@ -100,6 +102,13 @@ class StatusEffectsMixin:
             and current_time < status_data[1]
             and self.health > 0
         )
+
+    def is_stunned(self, current_time):
+        shock = self._active_statuses.get("shock")
+        if shock is None or not self.is_status_active("shock", current_time):
+            return False
+        elapsed = max(0.0, current_time - shock[0])
+        return elapsed % SHOCK_STUN_CYCLE < SHOCK_STUN_DURATION
 
     def speed_multiplier(self, current_time):
         return (

@@ -141,6 +141,15 @@ class Player(
         self._update_bleed(current_time)
         if self.health <= 0:
             return
+        if self.is_stunned(current_time):
+            for attribute in (
+                "_attack_last_updated_at",
+                "_jump_last_updated_at",
+                "_crouch_last_updated_at",
+            ):
+                if getattr(self, attribute) is not None:
+                    setattr(self, attribute, current_time)
+            return
         self._movement_animation_elapsed += (
             max(0.0, elapsed_time) * self.speed_multiplier(current_time)
         )

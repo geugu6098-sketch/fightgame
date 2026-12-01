@@ -69,6 +69,17 @@ class ProjectileMixin:
         self._batmobile_launched = False
 
     def update_special_projectile(self, current_time):
+        if self.is_stunned(current_time):
+            for attribute in (
+                "_laser_projectile_updated_at",
+                "_batring_updated_at",
+                "_hook_projectile_updated_at",
+                "_batmobile_updated_at",
+            ):
+                if getattr(self, attribute) is not None:
+                    setattr(self, attribute, current_time)
+            return
+
         if (
             self.attack_type == "batring"
             and self.attack_started_at is not None

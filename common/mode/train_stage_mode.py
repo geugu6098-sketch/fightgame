@@ -9,7 +9,9 @@ from pico2d import (
     SDLK_SEMICOLON,
     SDLK_a,
     SDLK_d,
+    SDLK_e,
     SDLK_f,
+    SDLK_i,
     SDLK_j,
     SDLK_k,
     SDLK_l,
@@ -21,6 +23,7 @@ from pico2d import (
     SDLK_w,
     SDLK_y,
     SDL_KEYDOWN,
+    SDL_KEYUP,
     SDL_QUIT,
     get_events,
     get_time,
@@ -41,6 +44,7 @@ from mode.train_stage.player_parts.ai import OpponentAI
 from mode.train_stage.player_parts.constants import (
     _JUMP_HEAD_CLEARANCE,
 )
+from mode.train_stage.metropolis_objects import MetropolisObjects
 from stage_data import get_stage
 
 
@@ -48,6 +52,8 @@ _stage_image = None
 _players = None
 _opponent_ai = None
 _hud = None
+_stage_objects = None
+_interaction_keys_down = set()
 _stage_width = 0.0
 _stage_height = 0.0
 _camera_offset = 0.0
@@ -65,12 +71,13 @@ _MATCH_KO_DISPLAY_DURATION = 3.0
 
 
 def init():
-    global _stage_image, _players, _opponent_ai, _hud
+    global _stage_image, _players, _opponent_ai, _hud, _stage_objects
     global _stage_width, _stage_height, _camera_offset, _camera_y_offset
     global _camera_zoom
     global _last_update_time
     global _match_result_started_at, _match_result_loser_number
     global _match_result_winner_number
+    global _interaction_keys_down
     _match_result_started_at = None
     _match_result_loser_number = None
     _match_result_winner_number = None
@@ -91,6 +98,12 @@ def init():
         (_stage_image.h - stage.floor_source_y)
         * stage_scale
     )
+    _stage_objects = (
+        MetropolisObjects(stage_scale, ground_y, _stage_width)
+        if stage.stage_id == "metropolis"
+        else None
+    )
+    _interaction_keys_down = set()
     player1_x = _camera_offset + _PLAYER_START_X
     player2_x = (
         _camera_offset + game_config.SCREEN_WIDTH - _PLAYER_START_X
@@ -173,16 +186,19 @@ def init():
 
 
 def finish():
-    global _stage_image, _players, _opponent_ai, _hud
+    global _stage_image, _players, _opponent_ai, _hud, _stage_objects
     global _stage_width, _stage_height, _camera_offset
     global _camera_y_offset
     global _camera_zoom
     global _match_result_started_at, _match_result_loser_number
     global _match_result_winner_number
+    global _interaction_keys_down
     _stage_image = None
     _players = None
     _opponent_ai = None
     _hud = None
+    _stage_objects = None
+    _interaction_keys_down = set()
     _stage_width = 0.0
     _stage_height = 0.0
     _camera_offset = 0.0
@@ -321,15 +337,31 @@ def _player_is_human_controlled(index):
 
 
 def handle_events():
-    global _last_update_time
+    global _last_update_time, _interaction_keys_down
     for event in get_events():
         if event.type == SDL_QUIT:
             return "quit"
         if event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE:
             return "stage_select"
+        if event.type == SDL_KEYUP:
+            _interaction_keys_down.discard(event.key)
         if _match_result_started_at is not None:
             continue
         event_time = get_time()
+        if (
+            event.type == SDL_KEYDOWN
+            and event.key in (SDLK_e, SDLK_i)
+            and event.key not in _interaction_keys_down
+        ):
+            _interaction_keys_down.add(event.key)
+            if _stage_objects is not None:
+                player_index = 0 if event.key == SDLK_e else 1
+                if _player_is_human_controlled(player_index):
+                    _stage_objects.try_throw(
+                        _players[player_index],
+                        _players[1 - player_index],
+                        event_time,
+                    )
         for index, player in enumerate(_players):
             if not _player_is_human_controlled(index):
                 continue
@@ -352,6 +384,8 @@ def handle_events():
     _resolve_camera_distance(previous_positions)
     _update_player_facing()
     _resolve_attacks(_players, current_time)
+    if _stage_objects is not None:
+        _stage_objects.update(current_time)
     _update_player_facing()
     _update_match_result(current_time)
     _update_camera(current_time)
@@ -362,6 +396,12 @@ def draw():
     if _stage_image is None or _players is None or _hud is None:
         raise RuntimeError("Train stage mode has not been initialized.")
     _draw_stage_background()
+    if _stage_objects is not None:
+        _stage_objects.draw_objects(
+            _camera_offset,
+            _camera_y_offset,
+            _camera_zoom,
+        )
     current_time = get_time()
     players_by_height = sorted(
         _players,
@@ -373,6 +413,19 @@ def draw():
             _camera_offset,
             camera_y_offset=_camera_y_offset,
             camera_zoom=_camera_zoom,
+        )
+    if _stage_objects is not None:
+        _stage_objects.draw_projectiles(
+            _camera_offset,
+            _camera_y_offset,
+            _camera_zoom,
+        )
+        _stage_objects.draw_prompts(
+            _players,
+            ("E", "I"),
+            _camera_offset,
+            _camera_y_offset,
+            _camera_zoom,
         )
     _hud.draw(_players, current_time)
     if _match_result_started_at is not None:

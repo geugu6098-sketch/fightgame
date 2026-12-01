@@ -179,6 +179,7 @@ class CombatMixin:
                     event.key == self.jump_key
                     and self.animations is not None
                     and not self.is_jump_active(current_time)
+                    and not self.is_stunned(current_time)
                 ):
                     self.jump_started_at = current_time
                     self._jump_elapsed = 0.0
@@ -207,6 +208,7 @@ class CombatMixin:
             or self.animations is None
             or self.health <= 0
             or self.attack_type is not None
+            or self.is_stunned(current_time)
             or self.guard_key in self.pressed_keys
             or self.crouch_key in self.pressed_keys
             or self.is_jump_active(current_time)
@@ -263,6 +265,7 @@ class CombatMixin:
     def attack_hit_window(self, current_time):
         if (
             self.health <= 0
+            or self.is_stunned(current_time)
             or self.attack_type is None
             or self.attack_started_at is None
         ):
@@ -302,6 +305,9 @@ class CombatMixin:
             or self.attack_started_at is None
             or self._attack_last_updated_at is None
         ):
+            return
+        if self.is_stunned(current_time):
+            self._attack_last_updated_at = current_time
             return
         elapsed = max(0.0, current_time - self._attack_last_updated_at)
         self._attack_elapsed += elapsed * self.speed_multiplier(current_time)
