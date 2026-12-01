@@ -1,0 +1,51 @@
+{
+  "max_health": 1000,
+  "guard_damage_multiplier": 0.5,
+  "attacks": {
+    "superman": {
+      "light": 50,
+      "heavy": 80,
+      "laser": 120,
+      "wind": 80,
+      "fly": 150
+    },
+    "batman": {
+      "light": 40,
+      "heavy": 60,
+      "batring": 40,
+      "hook": 60,
+      "batmobile": 140
+    }
+  },
+  "objects": {
+    "metropolis": {
+      "electronic_display_board": 60,
+      "explanatory_panel": 50,
+      "glass": 70,
+      "water_tank": 100
+    }
+  },
+  "statuses": {
+    "burn": {
+      "duration": 3.0,
+      "damage_per_second": 10,
+      "attack_damage_multiplier": 0.75
+    },
+    "freeze": {
+      "duration": 3.0,
+      "speed_multiplier": 0.5
+    },
+    "shock": {
+      "duration": 3.0,
+      "stun_cycle": 1.2,
+      "stun_duration": 0.25
+    },
+    "poison": {
+      "duration": 6.0
+    },
+    "bleed": {
+      "duration": 5.0,
+      "damage_per_second": 3
+    }
+  }
+}

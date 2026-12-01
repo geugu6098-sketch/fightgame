@@ -4,6 +4,7 @@ from typing import Any, Optional
 from pico2d import load_image
 
 import game_config
+from game_balance import BALANCE
 import menu_ui
 
 
@@ -11,7 +12,7 @@ _OBJECT_DEFINITIONS = (
     (
         "Electronic_display_board.png",
         "전자기기",
-        60,
+        "electronic_display_board",
         "shock",
         210,
         64,
@@ -19,10 +20,21 @@ _OBJECT_DEFINITIONS = (
         2.0,
         160,
     ),
-    ("Explanatory_panel.png", "설명판", 50, None, 460, 64, 48, 2.0, 0),
-    ("glass.png", "유리 파편", 70, "bleed", 1180, 64, 48, 2.8, 0),
-    ("water_tank.png", "물탱크", 100, None, 1440, 96, 64, 2.6, 0),
+    (
+        "Explanatory_panel.png",
+        "설명판",
+        "explanatory_panel",
+        None,
+        460,
+        64,
+        48,
+        2.0,
+        0,
+    ),
+    ("glass.png", "유리 파편", "glass", "bleed", 1180, 64, 48, 2.8, 0),
+    ("water_tank.png", "물탱크", "water_tank", None, 1440, 96, 64, 2.6, 0),
 )
+_OBJECT_DAMAGE = BALANCE["objects"]["metropolis"]
 _INTERACTION_DISTANCE = 190 * game_config.SCREEN_SCALE
 _THROW_SPEED = 1000 * game_config.SCREEN_SCALE
 _THROW_LAUNCH_HEIGHT = 100 * game_config.SCREEN_SCALE
@@ -70,7 +82,7 @@ class MetropolisObjects:
         for (
             filename,
             name,
-            damage,
+            damage_key,
             status_effect,
             source_x,
             frame_width,
@@ -90,7 +102,7 @@ class MetropolisObjects:
             self.objects.append(
                 MetropolisObject(
                     name,
-                    damage,
+                    _OBJECT_DAMAGE[damage_key],
                     status_effect,
                     source_x * stage_scale,
                     frame_width,

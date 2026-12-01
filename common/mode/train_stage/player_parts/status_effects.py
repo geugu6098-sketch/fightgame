@@ -1,21 +1,24 @@
 from mode.train_stage.player_parts.constants import (
     _HIT_FLASH_DURATION,
 )
+from game_balance import BALANCE
 
 
-GUARD_DAMAGE_MULTIPLIER = 0.5
-BURN_DAMAGE_PER_SECOND = 10
-BURN_DURATION = 3.0
-BURN_ATTACK_DAMAGE_MULTIPLIER = 0.75
-FREEZE_SPEED_MULTIPLIER = 0.5
-SHOCK_STUN_CYCLE = 1.2
-SHOCK_STUN_DURATION = 0.25
+GUARD_DAMAGE_MULTIPLIER = BALANCE["guard_damage_multiplier"]
+_BURN = BALANCE["statuses"]["burn"]
+_FREEZE = BALANCE["statuses"]["freeze"]
+_SHOCK = BALANCE["statuses"]["shock"]
+_BLEED = BALANCE["statuses"]["bleed"]
+BURN_DAMAGE_PER_SECOND = _BURN["damage_per_second"]
+BURN_DURATION = _BURN["duration"]
+BURN_ATTACK_DAMAGE_MULTIPLIER = _BURN["attack_damage_multiplier"]
+FREEZE_SPEED_MULTIPLIER = _FREEZE["speed_multiplier"]
+SHOCK_STUN_CYCLE = _SHOCK["stun_cycle"]
+SHOCK_STUN_DURATION = _SHOCK["stun_duration"]
+BLEED_DAMAGE_PER_SECOND = _BLEED["damage_per_second"]
 STATUS_DURATIONS = {
-    "burn": BURN_DURATION,
-    "freeze": 3.0,
-    "shock": 3.0,
-    "poison": 6.0,
-    "bleed": 5.0,
+    status: values["duration"]
+    for status, values in BALANCE["statuses"].items()
 }
 
 
@@ -168,7 +171,11 @@ class StatusEffectsMixin:
             and self._bleed_next_damage_at <= self._bleed_ends_at
         ):
             self._bleed_next_damage_at += 1.0
-            self.take_damage(3, current_time, show_hit_feedback=False)
+            self.take_damage(
+                BLEED_DAMAGE_PER_SECOND,
+                current_time,
+                show_hit_feedback=False,
+            )
             if self.health <= 0:
                 return
         if current_time >= self._bleed_ends_at:

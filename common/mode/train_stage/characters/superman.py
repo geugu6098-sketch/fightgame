@@ -1,4 +1,5 @@
 import game_config
+from game_balance import BALANCE
 
 from mode.train_stage.combat import AttackProfile
 
@@ -45,7 +46,7 @@ LASER_PROJECTILE_FIRST_FRAME = 2
 ATTACKS = {
     "light": AttackProfile(
         "light_attack",
-        damage=50,
+        damage=BALANCE["attacks"]["superman"]["light"],
         range=round(150 * game_config.SCREEN_SCALE),
         startup=0.125,
         active=0.625,
@@ -53,7 +54,7 @@ ATTACKS = {
     ),
     "heavy": AttackProfile(
         "heavy_attack",
-        damage=80,
+        damage=BALANCE["attacks"]["superman"]["heavy"],
         range=round(240 * game_config.SCREEN_SCALE),
         startup=0.625,
         active=0.125,
@@ -65,7 +66,7 @@ ATTACKS = {
 SPECIAL_ATTACKS = {
     "laser": AttackProfile(
         "laser",
-        damage=120,
+        damage=BALANCE["attacks"]["superman"]["laser"],
         range=round(1500 * game_config.SCREEN_SCALE),
         startup=0.25,
         active=1.125,
@@ -74,7 +75,7 @@ SPECIAL_ATTACKS = {
     ),
     "wind": AttackProfile(
         "wind",
-        damage=80,
+        damage=BALANCE["attacks"]["superman"]["wind"],
         range=round(650 * game_config.SCREEN_SCALE),
         startup=0.125,
         active=1.0,
@@ -84,7 +85,7 @@ SPECIAL_ATTACKS = {
     ),
     "fly": AttackProfile(
         "fly",
-        damage=150,
+        damage=BALANCE["attacks"]["superman"]["fly"],
         range=round(200 * game_config.SCREEN_SCALE),
         startup=0.125,
         active=1.125,

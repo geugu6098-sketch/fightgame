@@ -1,4 +1,5 @@
 import game_config
+from game_balance import BALANCE
 
 from mode.train_stage.combat import AttackProfile
 
@@ -49,7 +50,7 @@ HURTBOX = {
 ATTACKS = {
     "light": AttackProfile(
         "light_attack",
-        damage=40,
+        damage=BALANCE["attacks"]["batman"]["light"],
         range=round(150 * game_config.SCREEN_SCALE),
         startup=0.125,
         active=0.625,
@@ -57,7 +58,7 @@ ATTACKS = {
     ),
     "heavy": AttackProfile(
         "heavy_attack",
-        damage=60,
+        damage=BALANCE["attacks"]["batman"]["heavy"],
         range=round(240 * game_config.SCREEN_SCALE),
         startup=0.625,
         active=0.125,
@@ -69,7 +70,7 @@ ATTACKS = {
 SPECIAL_ATTACKS = {
     "batring": AttackProfile(
         "batring",
-        damage=40,
+        damage=BALANCE["attacks"]["batman"]["batring"],
         range=round(1800 * game_config.SCREEN_SCALE),
         startup=5 / 8,
         active=1.0,
@@ -80,7 +81,7 @@ SPECIAL_ATTACKS = {
     ),
     "hook": AttackProfile(
         "hook",
-        damage=60,
+        damage=BALANCE["attacks"]["batman"]["hook"],
         range=game_config.SCREEN_WIDTH // 2,
         startup=0.25,
         active=1.0,
@@ -91,7 +92,7 @@ SPECIAL_ATTACKS = {
     ),
     "batmobile": AttackProfile(
         "batmobile",
-        damage=140,
+        damage=BALANCE["attacks"]["batman"]["batmobile"],
         range=round(2500 * game_config.SCREEN_SCALE),
         startup=0.35,
         active=4.0,
