@@ -8,12 +8,22 @@ import menu_ui
 
 
 _OBJECT_DEFINITIONS = (
-    ("Electronic_display_board.png", "전자기기", 60, "shock", 420, 64, 48),
-    ("Explanatory_panel.png", "설명판", 50, None, 700, 64, 48),
-    ("glass.png", "유리 파편", 70, "bleed", 950, 64, 48),
-    ("water_tank.png", "물탱크", 100, None, 1120, 96, 64),
+    (
+        "Electronic_display_board.png",
+        "전자기기",
+        60,
+        "shock",
+        210,
+        64,
+        48,
+        2.0,
+        160,
+    ),
+    ("Explanatory_panel.png", "설명판", 50, None, 460, 64, 48, 2.0, 0),
+    ("glass.png", "유리 파편", 70, "bleed", 1180, 64, 48, 2.8, 0),
+    ("water_tank.png", "물탱크", 100, None, 1440, 96, 64, 2.6, 0),
 )
-_INTERACTION_DISTANCE = 165 * game_config.SCREEN_SCALE
+_INTERACTION_DISTANCE = 190 * game_config.SCREEN_SCALE
 _THROW_SPEED = 1000 * game_config.SCREEN_SCALE
 _THROW_LAUNCH_HEIGHT = 100 * game_config.SCREEN_SCALE
 _THROW_LAUNCH_VELOCITY = 300 * game_config.SCREEN_SCALE
@@ -29,6 +39,8 @@ class MetropolisObject:
     x: float
     frame_width: int
     frame_height: int
+    size_multiplier: float
+    vertical_offset: float
     image: Any
     available: bool = True
 
@@ -63,6 +75,8 @@ class MetropolisObjects:
             source_x,
             frame_width,
             frame_height,
+            size_multiplier,
+            vertical_offset,
         ) in _OBJECT_DEFINITIONS:
             image = load_image(str(object_directory / filename))
             if (
@@ -81,6 +95,8 @@ class MetropolisObjects:
                     source_x * stage_scale,
                     frame_width,
                     frame_height,
+                    size_multiplier,
+                    vertical_offset * stage_scale,
                     image,
                 )
             )
@@ -123,11 +139,6 @@ class MetropolisObjects:
             for stage_object in self.objects
             if stage_object.available
             and abs(stage_object.x - player.x) <= _INTERACTION_DISTANCE
-            and (
-                stage_object.x - player.x
-            )
-            * player.forward_direction
-            >= -25 * game_config.SCREEN_SCALE
         )
         return min(
             nearby_objects,
@@ -146,15 +157,23 @@ class MetropolisObjects:
             projectile.velocity_y -= _THROW_GRAVITY * elapsed
             projectile.updated_at = current_time
 
-            object_radius = (
+            object_half_width = (
                 projectile.stage_object.frame_width
                 * self.stage_scale
+                * projectile.stage_object.size_multiplier
+                / 2
+            )
+            object_half_height = (
+                projectile.stage_object.frame_height
+                * self.stage_scale
+                * projectile.stage_object.size_multiplier
                 / 2
             )
             if self._projectile_hits(
                 projectile,
                 projectile.opponent,
-                object_radius,
+                object_half_width,
+                object_half_height,
             ):
                 stage_object = projectile.stage_object
                 projectile.opponent.take_damage(
@@ -169,17 +188,23 @@ class MetropolisObjects:
                 continue
 
             if (
-                projectile.x < -object_radius
-                or projectile.x > self.world_width + object_radius
+                projectile.x < -object_half_width
+                or projectile.x > self.world_width + object_half_width
                 or projectile.y <= self.ground_y
             ):
                 continue
             remaining_projectiles.append(projectile)
         self.projectiles = remaining_projectiles
 
-    def _projectile_hits(self, projectile, opponent, radius):
-        left = min(projectile.previous_x, projectile.x) - radius
-        right = max(projectile.previous_x, projectile.x) + radius
+    def _projectile_hits(
+        self,
+        projectile,
+        opponent,
+        half_width,
+        half_height,
+    ):
+        left = min(projectile.previous_x, projectile.x) - half_width
+        right = max(projectile.previous_x, projectile.x) + half_width
         if not left <= opponent.x <= right:
             return False
 
@@ -196,9 +221,9 @@ class MetropolisObjects:
 
         hurtboxes = opponent.get_hurtboxes(projectile.updated_at)
         return any(
-            hurtbox["bottom"] - radius
+            hurtbox["bottom"] - half_height
             <= projectile_y
-            <= hurtbox["top"] + radius
+            <= hurtbox["top"] + half_height
             for hurtbox in hurtboxes
         )
 
@@ -209,12 +234,19 @@ class MetropolisObjects:
             draw_width = round(
                 stage_object.frame_width
                 * self.stage_scale
+                * stage_object.size_multiplier
                 * camera_zoom
             )
             draw_height = round(
                 stage_object.frame_height
                 * self.stage_scale
+                * stage_object.size_multiplier
                 * camera_zoom
+            )
+            world_draw_height = (
+                stage_object.frame_height
+                * self.stage_scale
+                * stage_object.size_multiplier
             )
             stage_object.image.clip_draw(
                 0,
@@ -224,7 +256,8 @@ class MetropolisObjects:
                 (stage_object.x - camera_offset) * camera_zoom,
                 (
                     self.ground_y
-                    + stage_object.frame_height * self.stage_scale / 2
+                    + stage_object.vertical_offset
+                    + world_draw_height / 2
                     - camera_y_offset
                 )
                 * camera_zoom,
@@ -253,11 +286,13 @@ class MetropolisObjects:
                 round(
                     stage_object.frame_width
                     * self.stage_scale
+                    * stage_object.size_multiplier
                     * camera_zoom
                 ),
                 round(
                     stage_object.frame_height
                     * self.stage_scale
+                    * stage_object.size_multiplier
                     * camera_zoom
                 ),
             )
@@ -277,8 +312,12 @@ class MetropolisObjects:
             center_x = (nearby_object.x - camera_offset) * camera_zoom
             center_y = (
                 self.ground_y
+                + nearby_object.vertical_offset
                 + (
-                    nearby_object.frame_height * self.stage_scale / 2
+                    nearby_object.frame_height
+                    * self.stage_scale
+                    * nearby_object.size_multiplier
+                    / 2
                     + 28 * game_config.SCREEN_SCALE
                 )
                 - camera_y_offset
